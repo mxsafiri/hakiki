@@ -156,7 +156,21 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
       if (covState === 'error') { msg.textContent = L('Utafutaji haupatikani kwa sasa. Tumia viungo vilivyo chini.', 'Search is not available right now. Use the links below.'); out.innerHTML = ''; return; }
       if (!cov) { msg.textContent = ''; out.innerHTML = ''; return; }
       if (!cov.count) { msg.textContent = L('Hatukupata habari zilizochapishwa kuhusu hili. Hilo pia ni taarifa: hakuna aliyechapisha kitu kinachounga mkono dai hili.', 'We found no published coverage of this. That is a finding too: nobody has published anything backing it.'); out.innerHTML = ''; return; }
-      msg.textContent = L(`Vyanzo ${cov.count} kutoka vyombo ${cov.outlets}`, `${cov.count} sources from ${cov.outlets} outlets`);
+      // Free digest: counts, official share, date range and the top headlines. No AI.
+      const rs = cov.results; const official = rs.filter((r: any) => r.tier === 'primary').length;
+      const dates = rs.map((r: any) => r.date).filter(Boolean).sort();
+      const fmt = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString(isSw() ? 'sw-TZ' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+      const newest = rs.find((r: any) => r.date === dates[dates.length - 1]);
+      const top = rs.slice(0, 3).map((r: any) => `<li style="margin:4px 0">${esc(r.title)} <span class="mono" style="font-size:12px;color:var(--muted-2)">(${esc(r.outlet)})</span></li>`).join('');
+      const lines = [
+        L(`Vyanzo ${cov.count} kutoka vyombo ${cov.outlets} vimeandika kuhusu hili.`, `${cov.count} sources from ${cov.outlets} outlets have covered this.`),
+        official ? L(`${official} kati yake ni kumbukumbu rasmi.`, `${official} of them are official records.`) : L('Hakuna kumbukumbu rasmi kati yake.', 'None of them are official records.'),
+        dates.length ? L(`Habari ya karibuni zaidi: ${fmt(dates[dates.length - 1])}${newest ? ', ' + esc(newest.outlet) : ''}.`, `Most recent: ${fmt(dates[dates.length - 1])}${newest ? ', ' + esc(newest.outlet) : ''}.`) : '',
+        dates.length > 1 && dates[0] !== dates[dates.length - 1] ? L(`Habari zinaanzia ${fmt(dates[0])}.`, `Coverage goes back to ${fmt(dates[0])}.`) : '',
+      ].filter(Boolean).join(' ');
+      msg.innerHTML = `<span style="display:block;font-weight:600;margin-bottom:8px">${L('Muhtasari', 'Summary')}</span><span style="display:block;font-weight:400">${lines}</span>`
+        + `<span style="display:block;font-weight:600;margin-top:10px">${L('Vichwa vikuu', 'Top headlines')}</span><ul style="margin:4px 0 0;padding-left:20px;font-weight:400">${top}</ul>`
+        + `<span style="display:block;font-weight:600;margin-top:14px">${L('Vyanzo vyote', 'All sources')}</span>`;
       out.innerHTML = cov.results.map((r: any) => { const t = TIER[r.tier] || TIER.other; return `<div class="src-row">
         <a href="${esc(r.url)}" target="_blank" rel="noopener nofollow" style="font-weight:600;flex:1 1 320px">${esc(r.title)}</a>
         <span class="mono" style="font-size:12px;color:var(--muted-2)">${esc(r.outlet)}${r.date ? ' / ' + esc(r.date) : ''} / ${esc(L(t[0], t[1]).toUpperCase())}</span></div>`; }).join('');
