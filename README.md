@@ -30,15 +30,18 @@ SITE_URL=https://your-domain.co.tz PUBLISH_ONLY_REVIEWED=true npm run build
 
 The output goes to `dist/`.
 
-## Hosting
+## Hosting (Netlify)
 
-Any static host works. On Cloudflare Pages or Vercel:
+`netlify.toml` holds every setting, so the dashboard needs none:
 
-- Build command: `npm run build`
-- Output directory: `dist`
-- Environment variables: `SITE_URL`, `PUBLISH_ONLY_REVIEWED=true`
+1. Netlify > Add new project > Import from GitHub > pick this repo > Deploy.
+2. Every push to `main` redeploys.
 
-Connect the repository, and every push of an updated `claims.json` redeploys the site.
+- The live site publishes only claims with a "Verified on" date (`PUBLISH_ONLY_REVIEWED=true`).
+- Deploy previews and branch deploys show drafts too, so reviewers can check unreviewed claims on a pull request.
+- Share images and link previews use Netlify's site address automatically. Set `SITE_URL` in Netlify only when a custom domain is added.
+
+Any other static host also works: build command `npm run build`, output `dist`.
 
 ## Before launch
 

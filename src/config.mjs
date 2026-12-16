@@ -22,6 +22,6 @@ export const statuses = {
 };
 
 // Absolute URLs that respect a sub-path deploy, e.g. SITE_URL=https://user.github.io/hakiki
-const siteBase = (process.env.SITE_URL || 'https://example.com').replace(/\/?$/, '/');
+const siteBase = (process.env.SITE_URL || process.env.URL || 'https://example.com').replace(/\/?$/, '/');
 export const abs = (path) => new URL(String(path).replace(/^\//, ''), siteBase).toString();
 export const displayHost = siteBase.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');

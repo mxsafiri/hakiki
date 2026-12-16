@@ -1,0 +1,28 @@
+# Netlify reads this file automatically; no settings needed in the dashboard.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Only claims with a second-review date ("Verified on") are published.
+  PUBLISH_ONLY_REVIEWED = "true"
+  # SITE_URL is optional: if unset, Netlify's own site address (URL) is used.
+
+# Deploy previews and branch deploys show drafts, so reviewers can see unreviewed claims.
+[context.deploy-preview.environment]
+  PUBLISH_ONLY_REVIEWED = "false"
+[context.branch-deploy.environment]
+  PUBLISH_ONLY_REVIEWED = "false"
+
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
