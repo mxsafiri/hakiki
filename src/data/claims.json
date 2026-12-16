@@ -1,0 +1,197 @@
+[
+  {
+    "id": "C01",
+    "sector": "Energy",
+    "claim": "Bulk fuel procurement was abolished and handed to one private firm.",
+    "status": "Partly true",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "From May to July 2026, TPDC imported fuel through Vitol under emergency powers, and the opposition has questioned the cost. That part of the claim holds. But the bulk system was not abolished: PBPA opened bids on 26 Nov 2026 for January 2027 supply, and nine bidders won lots.",
+    "openQuestion": "The emergency contract's terms and volumes, and whether bulk procurement is restored beyond one month.",
+    "registry": "PBPA, TPDC, EWURA",
+    "sources": [
+      { "title": "PBPA tender results, January 2027", "url": "https://www.pbpa.go.tz/uploads/documents/en-1795780668-TENDER%20RESULTS%20SUMMARY%20JANUARY%202027.pdf", "kind": "Primary" },
+      { "title": "PBPA opens bulk procurement tender", "url": "https://www.pbpa.go.tz/index.php/news/pbpa-opens-tender-for-bulk-petroleum-procurement", "kind": "Primary" },
+      { "title": "Daily News: TPDC to oversee fuel imports", "url": "https://dailynews.co.tz/tanzania-tasks-tpdc-to-oversee-fuel-imports-as-efforts-stabilize-market-prices/", "kind": "Press" },
+      { "title": "The Citizen: government defends fuel deal", "url": "https://thecitizen.co.tz/tanzania/news/national/government-defends-swiss-fuel-deal-as-opposition-claims-it-cost-tanzanians-sh2-16-trillion-in-losses-5519074", "kind": "Press" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C02",
+    "sector": "Energy",
+    "claim": "40% of Tanzania's LNG shares are privately held.",
+    "status": "Unproven",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "The Host Government Agreement was still unsigned in October 2026. Partners are Equinor, Shell, ExxonMobil, Pavilion, Medco and TPDC. An unsigned agreement does not by itself disprove the shareholding claim, and the equity split has not been published.",
+    "openQuestion": "The equity split by block and TPDC's carried interest. Which entity the speaker means.",
+    "registry": "PURA, TPDC",
+    "sources": [
+      { "title": "IntelliNews: Tanzania nears LNG agreement", "url": "https://www.intellinews.com/tanzania-nears-agreement-on-42bn-lng-project-after-years-of-delays-475624/", "kind": "Press" },
+      { "title": "Equinor in Tanzania", "url": "https://www.equinor.com/where-we-are/tanzania", "kind": "Company" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C03",
+    "sector": "Energy",
+    "claim": "The Tanga refinery was awarded \"for life\".",
+    "status": "Not supported",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "The record shows a memorandum of understanding signed on 6 Aug 2026 by UNOC, TPDC and Vitol Bahrain. An MoU is not an award or a concession.",
+    "openQuestion": "Whether any binding agreement has followed the MoU, and its term and exclusivity clauses.",
+    "registry": "TPDC, Ministry of Energy",
+    "sources": [
+      { "title": "TanzaniaInvest: Tanga energy hub MoU", "url": "https://tanzaniainvest.com/energy/uganda-mou-tanga-regional-energy-hub-v2", "kind": "Press" },
+      { "title": "AllAfrica report", "url": "https://allafrica.com/stories/202608070230.html", "kind": "Press" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C04",
+    "sector": "Energy",
+    "claim": "Sh40bn is taken monthly from a Sh90-100bn fuel subsidy.",
+    "status": "Unproven",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "The published record is a per-litre diesel subsidy. No source gives a monthly total that the claim can be checked against.",
+    "openQuestion": "Per-litre subsidy multiplied by monthly diesel volume, compared with the Sh90-100bn figure.",
+    "registry": "EWURA, Ministry of Finance",
+    "sources": [
+      { "title": "The Citizen: petrol prices fall as diesel rises", "url": "https://thecitizen.co.tz/tanzania/news/national/petrol-prices-fall-as-diesel-rises-despite-subsidy-5483148", "kind": "Press" },
+      { "title": "Daily News: per-litre fuel subsidy", "url": "https://dailynews.co.tz/tanzania-introduces-259-fuel-subsidy-per-litre-to-cushion-consumers-against-rising-oil-price/", "kind": "Press" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C05",
+    "sector": "Mining",
+    "claim": "Geita mines were sold for Sh7 trillion.",
+    "status": "Not supported",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "Geita Gold Mine remains an AngloGold Ashanti subsidiary and raised US$500m in July 2026. This covers one mine, not every licence in the region.",
+    "openQuestion": "Ownership changes on other large licences in Geita region.",
+    "registry": "Mining Commission, BRELA",
+    "sources": [
+      { "title": "AngloGold Ashanti: Geita", "url": "https://www.anglogoldashanti.com/portfolio/africa/geita/", "kind": "Company" },
+      { "title": "The Citizen: Geita Gold Mine secures $500m", "url": "https://thecitizen.co.tz/tanzania/business/tanzania-s-mining-sector-wins-as-geita-gold-mine-secures-500m-financing-5529172", "kind": "Press" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C06",
+    "sector": "Mining",
+    "claim": "The law was changed to allow mining in wildlife reserves.",
+    "status": "Open",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "Government told Parliament on 26 Aug 2026 that exploration permits in protected areas are issued under set conditions.",
+    "openQuestion": "Which permits, in which reserves, issued to whom, under which legal provision.",
+    "registry": "Mining Commission, TAWA, TANAPA",
+    "sources": [
+      { "title": "Daily News: permits in protected areas", "url": "https://dailynews.co.tz/tanzanian-affirms-issuance-of-mining-permits-for-mineral-exploration-in-protected-areas/", "kind": "Press" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C07",
+    "sector": "Ports",
+    "claim": "Dar es Salaam port was sold, and DP World invested nothing.",
+    "status": "Not supported",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "It is a 30-year concession with TPA, not a sale. PwC reports TZS 214bn invested in the first six months; US$123m of US$250m reported disbursed.",
+    "openQuestion": "Investment figures are largely company-reported. Seek TPA or auditor confirmation.",
+    "registry": "TPA, CAG",
+    "sources": [
+      { "title": "DP World: 30-year concession", "url": "https://www.dpworld.com/en/news/dp-world-signs-30-year-concession-to-operate-multi-purpose-dar-es-salaam-port-in-tanzania", "kind": "Company" },
+      { "title": "PwC Tanzania: logistics pre-budget note", "url": "https://www.pwc.co.tz/assets/pdf/pre-budget-newsletter-logistics-2026.pdf", "kind": "Report" },
+      { "title": "Nation: Dar port first-quarter performance", "url": "https://www.nation.africa/tanzania/business/dar-port-set-to-surpass-30million-tonne-goal-after-strong-first-quarter-performance-5434836", "kind": "Press" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C08",
+    "sector": "Land",
+    "claim": "Mkulazi was cancelled and 60% given to an investor.",
+    "status": "Not supported",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "Mkulazi Holding is 96% NSSF and 4% Prisons Service.",
+    "openQuestion": "Current BRELA shareholder record.",
+    "registry": "BRELA, NSSF",
+    "sources": [
+      { "title": "The Citizen: committee visits Mkulazi", "url": "https://thecitizen.co.tz/tanzania/news/national/tanzania-parliamentary-committee-demands-police-station-at-mkulazi-factory-5585752", "kind": "Press" },
+      { "title": "Daily News: Mkulazi starts production", "url": "https://dailynews.co.tz/mkulanzi-factory-commences-sugar-production/", "kind": "Press" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C09",
+    "sector": "Conservation",
+    "claim": "Live animal exports were revived quietly.",
+    "status": "Not supported",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "The revival is real, but it was not quiet: the Minister announced it publicly on 19 Feb 2026.",
+    "openQuestion": "",
+    "registry": "Ministry of Natural Resources and Tourism",
+    "sources": [
+      { "title": "The Citizen: live animal trade revived", "url": "https://www.thecitizen.co.tz/tanzania/news/national/tanzania-to-revive-live-animal-trade-to-curb-monkey-invasions-5365728", "kind": "Press" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C10",
+    "sector": "Courts",
+    "claim": "Tundu Lissu was arrested for speaking about coal.",
+    "status": "Not supported",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "The charge sheet cites remarks of 3 April 2025 about the election.",
+    "openQuestion": "Obtain the charge sheet itself rather than press reports.",
+    "registry": "Judiciary records",
+    "sources": [
+      { "title": "Al Jazeera: Lissu charged with treason", "url": "https://www.aljazeera.com/news/2025/4/10/tanzania-opposition-party-leader-tundu-lissu-charged-with-treason", "kind": "Press" }
+    ],
+    "reviewedOn": ""
+  },
+  {
+    "id": "C11",
+    "sector": "Cross-cutting",
+    "claim": "National assets have been privately shared out, and proceeds bought property in Dubai.",
+    "status": "Unproven",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "The video names no company, licence number, block, plot or document for any private shareholding or Dubai property.",
+    "openQuestion": "Documents from the speaker. BRELA searches on any names that surface.",
+    "registry": "BRELA, PURA, Mining Commission, TPA",
+    "sources": [],
+    "reviewedOn": ""
+  }
+]

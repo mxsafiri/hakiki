@@ -1,0 +1,101 @@
+---
+import Base from '../layouts/Base.astro';
+import { claims, tone, counts } from '../lib/claims.mjs';
+import { statuses } from '../config.mjs';
+
+const featured = claims.find((c) => c.status === 'Not supported') || claims[0];
+const n = counts();
+const filterList = ['All', ...Object.keys(statuses).filter((s) => n[s])];
+---
+<Base>
+  <section class="dots" style="color: #fff; padding: 88px 0 96px">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 26px">
+      <span class="mono" style="font-size: 15px; text-transform: uppercase">Public record fact checks / Tanzania</span>
+      <h1 style="margin: 0; font: 700 clamp(44px, 7vw, 96px)/0.98 var(--display); letter-spacing: -0.03em; max-width: 900px">Check the claim. Then share the record.</h1>
+      <p style="margin: 0; font-size: 21px; max-width: 720px">Every claim we log is checked against public records, reviewed by a second person, and published with its sources. Anyone can open the documents and check our work.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px">
+        <label for="q" class="sr-only">Search claims</label>
+        <input id="q" class="search" type="search" placeholder="Search a claim, person or topic" autocomplete="off" />
+        <a class="btn btn-lime" href="#claims" style="min-height: 56px; border-width: 3px; border-radius: 14px">Browse checks</a>
+      </div>
+    </div>
+  </section>
+
+  {featured && (
+    <section class="paper" style="padding: 80px 0">
+      <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+        <div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+          <span class="mono" style="font-size: 14px; color: var(--blue)">FEATURED CHECK / {featured.id}</span>
+          <h2 style="margin: 0; font: 700 clamp(30px, 4vw, 44px)/1.05 var(--display)">{claims.length} claims logged. Here is one of them.</h2>
+          <p style="margin: 0; font-size: 18px; color: var(--muted)">
+            {Object.entries(n).map(([s, k], i, arr) => `${k} ${s.toLowerCase()}${i < arr.length - 1 ? ', ' : '.'}`).join('')}
+          </p>
+        </div>
+        <div class="stack" style="flex: 1 1 460px; min-width: 0">
+          <div class="claim-card">
+            <span class="num">{parseInt(featured.id.replace(/\D/g, ''), 10)}</span>
+            <p class="label">The claim</p>
+            <p style="margin: 0; font-size: 21px; line-height: 1.35">{featured.claim}</p>
+          </div>
+          <div class="record-card">
+            <div class="record-head">
+              <span class="label" style="margin: 0">The record</span>
+              <span class="pill" style={`background:${tone(featured.status).bg};color:${tone(featured.status).fg}`}>{featured.status}</span>
+            </div>
+            <p style="margin: 0; font-size: 17px">{featured.record}</p>
+            <a href={`/claims/${featured.id.toLowerCase()}/`} style="display: inline-block; margin-top: 12px; font-weight: 600">Open the sources</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section id="claims" style="padding: 72px 0 96px">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 30px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px">
+        <h2 style="margin: 0; font: 700 40px var(--display)">All claims</h2>
+        <div class="filters" role="group" aria-label="Filter by rating">
+          {filterList.map((f) => <button type="button" data-filter={f} aria-pressed={f === 'All' ? 'true' : 'false'}>{f}{f !== 'All' && ` (${n[f]})`}</button>)}
+        </div>
+      </div>
+      <div class="grid" id="grid">
+        {claims.map((c) => (
+          <a class="card" href={`/claims/${c.id.toLowerCase()}/`} data-status={c.status} data-text={`${c.claim} ${c.record} ${c.sector} ${c.claimedBy}`.toLowerCase()}>
+            <div class="card-top mono">
+              <span>{c.id} / {c.sector}</span>
+              <span class="pill" style={`background:${tone(c.status).bg};color:${tone(c.status).fg}`}>{c.status}</span>
+            </div>
+            <div class="card-claim">{c.claim}</div>
+            <div class="card-record">{c.record.length > 180 ? c.record.slice(0, 177).trimEnd() + '...' : c.record}</div>
+            <span class="card-more">Read the record {!c.reviewedOn && <span class="draft" style="margin-left: 8px">DRAFT</span>}</span>
+          </a>
+        ))}
+      </div>
+      <p id="empty" hidden style="font-size: 18px; color: var(--muted)">No claims match. <a href="/submit/">Send us one.</a></p>
+    </div>
+  </section>
+
+  <script>
+    const q = document.getElementById('q');
+    const cards = [...document.querySelectorAll('#grid .card')];
+    const buttons = [...document.querySelectorAll('[data-filter]')];
+    const empty = document.getElementById('empty');
+    let filter = 'All';
+    const apply = () => {
+      const term = (q.value || '').trim().toLowerCase();
+      let shown = 0;
+      for (const c of cards) {
+        const ok = (filter === 'All' || c.dataset.status === filter) && (!term || c.dataset.text.includes(term));
+        c.hidden = !ok; if (ok) shown++;
+      }
+      empty.hidden = shown > 0;
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      filter = b.dataset.filter;
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      apply();
+    }));
+    q.addEventListener('input', apply);
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('claims').scrollIntoView({ block: 'start' }); });
+  </script>
+</Base>

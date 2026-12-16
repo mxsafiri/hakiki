@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../config.mjs';
+const action = site.submitEndpoint || `mailto:${site.contactEmail}`;
+const method = site.submitEndpoint ? 'POST' : 'GET';
+---
+<Base title="Submit a claim" description="Send us a claim to check against the public record.">
+  <section class="dots" style="color: #fff; padding: 72px 0">
+    <div class="wrap">
+      <span class="mono" style="font-size: 14px">SUBMIT</span>
+      <h1 style="margin: 12px 0 0; font: 700 clamp(40px, 6vw, 72px)/1 var(--display); letter-spacing: -0.02em">Seen a claim? Send it.</h1>
+    </div>
+  </section>
+  <div class="paper" style="padding: 64px 0 96px">
+    <div class="wrap" style="max-width: 760px">
+      <form class="box" action={action} method={method} enctype={site.submitEndpoint ? undefined : 'text/plain'} style="display: flex; flex-direction: column; gap: 20px">
+        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600">The claim, in the speaker's words
+          <textarea name="claim" required rows="4" style="border: 2px solid var(--ink); border-radius: 12px; padding: 14px; font: 400 17px var(--sans)"></textarea>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600">Link to where it was said
+          <input name="link" type="url" placeholder="https://" style="min-height: 52px; border: 2px solid var(--ink); border-radius: 12px; padding: 0 14px; font: 400 17px var(--sans)" />
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600">Who said it, and when (optional)
+          <input name="who" type="text" style="min-height: 52px; border: 2px solid var(--ink); border-radius: 12px; padding: 0 14px; font: 400 17px var(--sans)" />
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600">Any documents that help (optional)
+          <textarea name="documents" rows="3" placeholder="Links to records, filings or reports" style="border: 2px solid var(--ink); border-radius: 12px; padding: 14px; font: 400 17px var(--sans)"></textarea>
+        </label>
+        <p style="margin: 0; font-size: 14px; color: var(--muted)">We do not publish your name or contact details.</p>
+        <button class="btn btn-lime" type="submit" style="align-self: flex-start; border-width: 3px">Send the claim</button>
+      </form>
+    </div>
+  </div>
+</Base>

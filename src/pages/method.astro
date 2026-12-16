@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import { statuses, site } from '../config.mjs';
+
+const steps = [
+  ['Log', 'Every checkable statement becomes its own entry, with who said it, where, when and the timestamp.'],
+  ['Archive', 'We save each source to the Internet Archive so it cannot quietly change or disappear.'],
+  ['Check', 'We prefer primary records (gazettes, registries, official filings) over press reports.'],
+  ['Review', 'A second person reviews every rating before it is published.'],
+  ['Publish', 'The claim, the rating and every source go up together, so readers can check our work.'],
+  ['Correct', 'If new evidence changes a rating, we update it and log what changed and when.'],
+];
+---
+<Base title="How we rate" description="Our ratings, our process and our corrections policy.">
+  <section class="dots" style="color: #fff; padding: 72px 0">
+    <div class="wrap">
+      <span class="mono" style="font-size: 14px">METHOD</span>
+      <h1 style="margin: 12px 0 0; font: 700 clamp(40px, 6vw, 72px)/1 var(--display); letter-spacing: -0.02em">How we rate claims</h1>
+    </div>
+  </section>
+  <div class="paper" style="padding: 64px 0 96px">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 40px; max-width: 960px">
+      <section class="box">
+        <h2 style="margin: 0 0 20px; font: 700 28px var(--display)">Ratings</h2>
+        {Object.entries(statuses).map(([name, s]) => (
+          <div class="src-row" style="align-items: center">
+            <span class="pill pill-lg" style={`background:${s.bg};color:${s.fg}`}>{name}</span>
+            <span style="flex: 1 1 360px; font-size: 17px">{s.meaning}</span>
+          </div>
+        ))}
+      </section>
+      <section class="box">
+        <h2 style="margin: 0 0 20px; font: 700 28px var(--display)">Process</h2>
+        <ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px">
+          {steps.map(([t, d], i) => (
+            <li style="border: 2px solid var(--ink); border-radius: 16px; padding: 18px 20px; background: #fff">
+              <span class="mono" style="font-size: 13px; color: var(--blue)">0{i + 1}</span>
+              <strong style="display: block; font: 700 20px var(--display); margin: 4px 0 6px">{t}</strong>
+              <span style="font-size: 16px; color: var(--muted)">{d}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section class="box" id="corrections">
+        <h2 style="margin: 0 0 12px; font: 700 28px var(--display)">Corrections</h2>
+        <p style="margin: 0 0 10px; font-size: 17px">We rate claims, not people, and we apply the same standard whoever makes the claim.</p>
+        <p style="margin: 0; font-size: 17px">If you have a document that changes a rating, email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>. Corrected entries show what changed and the date.</p>
+      </section>
+    </div>
+  </div>
+</Base>
