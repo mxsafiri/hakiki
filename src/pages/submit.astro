@@ -1,8 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import { site } from '../config.mjs';
-const action = site.submitEndpoint || `mailto:${site.contactEmail}`;
-const method = site.submitEndpoint ? 'POST' : 'GET';
+// Without a custom endpoint, Netlify Forms collects submissions (free tier, no setup).
+const action = site.submitEndpoint || '/submit/?sent=1';
 ---
 <Base title="Submit a claim" description="Send us a claim to check against the public record.">
   <section class="dots" style="color: #fff; padding: 72px 0">
@@ -13,7 +13,9 @@ const method = site.submitEndpoint ? 'POST' : 'GET';
   </section>
   <div class="paper" style="padding: 64px 0 96px">
     <div class="wrap" style="max-width: 760px">
-      <form class="box" action={action} method={method} enctype={site.submitEndpoint ? undefined : 'text/plain'} style="display: flex; flex-direction: column; gap: 20px">
+      <form class="box" name="claim-submit" method="POST" action={action} data-netlify={site.submitEndpoint ? undefined : 'true'} netlify-honeypot="company" style="display: flex; flex-direction: column; gap: 20px">
+        <input type="hidden" name="form-name" value="claim-submit" />
+        <p hidden><label>Leave empty <input name="company" /></label></p>
         <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600">The claim, in the speaker's words
           <textarea name="claim" required rows="4" style="border: 2px solid var(--ink); border-radius: 12px; padding: 14px; font: 400 17px var(--sans)"></textarea>
         </label>
@@ -29,6 +31,8 @@ const method = site.submitEndpoint ? 'POST' : 'GET';
         <p style="margin: 0; font-size: 14px; color: var(--muted)">We do not publish your name or contact details.</p>
         <button class="btn btn-lime" type="submit" style="align-self: flex-start; border-width: 3px">Send the claim</button>
       </form>
+      <p id="sent" hidden class="box" style="margin: 24px 0 0; font-size: 18px; font-weight: 600">Thanks. It is in the review queue.</p>
+      <script>if (new URLSearchParams(location.search).has('sent')) document.getElementById('sent').hidden = false;</script>
     </div>
   </div>
 </Base>

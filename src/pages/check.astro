@@ -1,0 +1,134 @@
+---
+import Base from '../layouts/Base.astro';
+import { claims, tone } from '../lib/claims.mjs';
+
+// Compact index of published claims for in-browser matching. No server, no AI, no cost.
+const index = claims.map((c) => ({
+  id: c.id, claim: c.claim, status: c.status, record: c.record, sector: c.sector,
+  url: `/claims/${c.id.toLowerCase()}/`, bg: tone(c.status).bg, fg: tone(c.status).fg,
+}));
+---
+<Base title="Check a post" description="Paste a post or message. See whether we have already checked its claims, and where to look if we have not.">
+  <section class="dots" style="color: #fff; padding: 72px 0 80px">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 22px">
+      <span class="mono" style="font-size: 14px">CHECK A POST</span>
+      <h1 style="margin: 0; font: 700 clamp(40px, 6vw, 72px)/1 var(--display); letter-spacing: -0.02em">Seen something? Paste it here.</h1>
+      <p style="margin: 0; font-size: 20px; max-width: 700px">Paste the text of a post, a WhatsApp forward or a quote. We show any claim in it that we have already checked, and send the rest to our reviewers.</p>
+    </div>
+  </section>
+
+  <div class="paper" style="padding: 56px 0 96px">
+    <div class="wrap" style="max-width: 900px; display: flex; flex-direction: column; gap: 32px">
+
+      <div class="box" style="display: flex; flex-direction: column; gap: 16px">
+        <label for="post" style="font: 700 22px var(--display)">The post</label>
+        <textarea id="post" rows="7" placeholder="Paste the words of the post or message here" style="border: 2px solid var(--ink); border-radius: 14px; padding: 16px; font: 400 17px/1.5 var(--sans); resize: vertical"></textarea>
+        <label for="link" style="font-weight: 600">Link to the post (optional)</label>
+        <input id="link" type="url" placeholder="https://x.com/..." style="min-height: 52px; border: 2px solid var(--ink); border-radius: 12px; padding: 0 14px; font: 400 17px var(--sans)" />
+        <button id="run" class="btn btn-lime" type="button" style="align-self: flex-start; border-width: 3px; min-height: 52px">Check it</button>
+      </div>
+
+      <div id="results" hidden style="display: flex; flex-direction: column; gap: 28px">
+        <section>
+          <h2 id="matchHead" style="margin: 0 0 16px; font: 700 28px var(--display)">Already checked</h2>
+          <div id="matches" style="display: flex; flex-direction: column; gap: 20px"></div>
+        </section>
+
+        <section class="box" style="display: flex; flex-direction: column; gap: 14px">
+          <h2 style="margin: 0; font: 700 24px var(--display)">Look it up yourself</h2>
+          <p style="margin: 0; color: var(--muted)">Primary records beat news reports, and news reports beat blogs. Ten sites repeating one claim are still one source.</p>
+          <div id="lookups" style="display: flex; flex-wrap: wrap; gap: 10px"></div>
+        </section>
+
+        <form name="claim-check" method="POST" data-netlify="true" netlify-honeypot="company" action="/check/?sent=1" class="box" style="display: flex; flex-direction: column; gap: 14px; background: var(--blue); color: #fff">
+          <h2 style="margin: 0; font: 700 24px var(--display)">Not on the list? Send it to reviewers.</h2>
+          <p style="margin: 0">A reviewer checks it against the public record. Checked claims are published here with their sources.</p>
+          <input type="hidden" name="form-name" value="claim-check" />
+          <p hidden><label>Leave empty <input name="company" /></label></p>
+          <input type="hidden" name="post" id="f-post" />
+          <input type="hidden" name="link" id="f-link" />
+          <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Email, if you want to hear back (optional)
+            <input name="email" type="email" style="min-height: 48px; border: 2px solid var(--ink); border-radius: 12px; padding: 0 14px; font: 400 17px var(--sans)" />
+          </label>
+          <button class="btn btn-lime" type="submit" style="align-self: flex-start; border-width: 3px">Send for review</button>
+        </form>
+      </div>
+
+      <p id="sent" hidden class="box" style="margin: 0; font-size: 18px; font-weight: 600">Thanks. It is in the review queue.</p>
+    </div>
+  </div>
+
+  <script type="application/json" id="claims-data" set:html={JSON.stringify(index)}></script>
+  <script>
+    const claims = JSON.parse(document.getElementById('claims-data').textContent);
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    if (new URLSearchParams(location.search).has('sent')) $('sent').hidden = false;
+
+    const STOP = new Set(('the a an and or but of to in on for with by at from is are was were be been it its this that these those as has have had not no yes they their them we our you your he she his her i me my so if than then there here who what which when where why how all any some more most very can will would should could just also into about over under after before up down out only own same such too s t don now '
+      + 'na ya wa za la kwa ni katika kuwa hii hiyo huo hao wao sisi wewe yeye mimi lakini au pia kama sana tu bado hata hapa pale kwenye kutoka hadi juu chini').split(' '));
+    const stem = (w) => w.replace(/(ing|ed|es|s)$/,'');
+    const tokens = (s) => new Set(String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9%\s]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map(stem));
+
+    const idx = claims.map((c) => ({ ...c, t: tokens(c.claim + ' ' + c.sector) }));
+
+    function score(a, b) {
+      let hit = 0; for (const w of a) if (b.has(w)) hit++;
+      return hit / Math.max(4, Math.min(a.size, b.size));
+    }
+
+    function keywords(text) {
+      const counts = {};
+      for (const w of String(text).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) if (w.length > 3 && !STOP.has(w)) counts[w] = (counts[w] || 0) + 1;
+      return Object.entries(counts).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 6).map(([w]) => w);
+    }
+
+    $('run').addEventListener('click', () => {
+      const text = $('post').value.trim();
+      if (!text) { $('post').focus(); return; }
+      const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 12);
+      const found = new Map();
+      for (const s of sentences.length ? sentences : [text]) {
+        const st = tokens(s);
+        for (const c of idx) {
+          const sc = score(st, c.t);
+          if (sc >= 0.34 && (!found.has(c.id) || found.get(c.id).sc < sc)) found.set(c.id, { c, sc, s });
+        }
+      }
+      const list = [...found.values()].sort((a, b) => b.sc - a.sc).slice(0, 6);
+      $('matchHead').textContent = list.length ? `Already checked (${list.length})` : 'Nothing in this post matches a claim we have checked';
+      $('matches').innerHTML = list.map(({ c, s }) => `
+        <div class="stack" style="padding-top: 24px">
+          <div class="claim-card" style="padding-bottom: 56px">
+            <p class="label">In the post</p>
+            <p style="margin:0;font-size:18px">${esc(s)}</p>
+          </div>
+          <div class="record-card">
+            <div class="record-head"><span class="label" style="margin:0">Our check: ${esc(c.id)}</span>
+              <span class="pill" style="background:${c.bg};color:${c.fg}">${esc(c.status)}</span></div>
+            <p style="margin:0 0 6px;font-weight:600">${esc(c.claim)}</p>
+            <p style="margin:0;font-size:16px">${esc(c.record)}</p>
+            <a href="${c.url}" style="display:inline-block;margin-top:10px;font-weight:600">Open the sources</a>
+          </div>
+        </div>`).join('');
+
+      const q = keywords(text).join(' ');
+      const g = (extra) => 'https://www.google.com/search?q=' + encodeURIComponent(`${q} ${extra}`.trim());
+      const links = [
+        ['Government sites (.go.tz)', g('site:go.tz')],
+        ['Parliament', g('site:parliament.go.tz')],
+        ['News', 'https://news.google.com/search?q=' + encodeURIComponent(q)],
+        ['Daily News', g('site:dailynews.co.tz')],
+        ['The Citizen', g('site:thecitizen.co.tz')],
+        ['Other fact-checkers', g('fact check Tanzania')],
+      ];
+      $('lookups').innerHTML = links.map(([t, u]) => `<a class="btn btn-white" href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
+
+      $('f-post').value = text.slice(0, 5000);
+      $('f-link').value = $('link').value.trim();
+      $('results').hidden = false;
+      $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    });
+  </script>
+</Base>

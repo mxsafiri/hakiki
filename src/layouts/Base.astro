@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { site, abs } from '../config.mjs';
+import { site, abs, demoMode } from '../config.mjs';
 
 const { title, description = 'Claims checked against the public record, with sources.', ogImage } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
@@ -14,6 +14,7 @@ const canonical = abs(Astro.url.pathname);
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
+  {demoMode && <meta name="robots" content="noindex, nofollow" />}
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:type" content="article" />
@@ -27,6 +28,7 @@ const canonical = abs(Astro.url.pathname);
 </head>
 <body>
   <a class="sr-only" href="#main">Skip to content</a>
+  {demoMode && <div class="mono" style="background: var(--lime); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 10px 5%; font-size: 13px; text-align: center">DEMO: RATINGS SHOWN HERE ARE DRAFTS AND HAVE NOT BEEN REVIEWED</div>}
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/">
@@ -34,6 +36,7 @@ const canonical = abs(Astro.url.pathname);
         {site.name}
       </a>
       <nav class="nav" aria-label="Main">
+        <a href="/check/">Check a post</a>
         <a href="/#claims">Claims</a>
         <a href="/method/">How we rate</a>
         <a href="/method/#corrections">Corrections</a>

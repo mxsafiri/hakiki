@@ -25,3 +25,6 @@ export const statuses = {
 const siteBase = (process.env.SITE_URL || process.env.URL || 'https://example.com').replace(/\/?$/, '/');
 export const abs = (path) => new URL(String(path).replace(/^\//, ''), siteBase).toString();
 export const displayHost = siteBase.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+// Demo mode: shows a banner saying ratings are unreviewed, and keeps search engines out.
+export const demoMode = process.env.DEMO_MODE === 'true';

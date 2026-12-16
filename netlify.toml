@@ -5,8 +5,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  # Only claims with a second-review date ("Verified on") are published.
-  PUBLISH_ONLY_REVIEWED = "true"
+  # MVP demo: drafts are shown under a "not reviewed" banner and hidden from search engines.
+  # For the real launch, set PUBLISH_ONLY_REVIEWED = "true" and DEMO_MODE = "false".
+  PUBLISH_ONLY_REVIEWED = "false"
+  DEMO_MODE = "true"
   # SITE_URL is optional: if unset, Netlify's own site address (URL) is used.
 
 # Deploy previews and branch deploys show drafts, so reviewers can see unreviewed claims.
