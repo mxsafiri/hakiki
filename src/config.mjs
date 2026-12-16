@@ -20,3 +20,8 @@ export const statuses = {
   'Unproven':      { bg: '#E4E6EA', fg: '#2F343B', meaning: 'Neither confirmed nor contradicted; no evidence was given and none is on record.' },
   'Open':          { bg: '#D9E5FF', fg: '#0F3E99', meaning: 'Checking is under way; a records request or interview is pending.' },
 };
+
+// Absolute URLs that respect a sub-path deploy, e.g. SITE_URL=https://user.github.io/hakiki
+const siteBase = (process.env.SITE_URL || 'https://example.com').replace(/\/?$/, '/');
+export const abs = (path) => new URL(String(path).replace(/^\//, ''), siteBase).toString();
+export const displayHost = siteBase.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
