@@ -1,16 +1,20 @@
 ---
 import '../styles/global.css';
+import T from '../components/T.astro';
 import { site, abs, demoMode } from '../config.mjs';
 
-const { title, description = 'Claims checked against the public record, with sources.', ogImage } = Astro.props;
+const { title, description = 'Madai yaliyohakikiwa dhidi ya kumbukumbu za umma, pamoja na vyanzo. Claims checked against the public record, with sources.', ogImage } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
 const canonical = abs(Astro.url.pathname);
 ---
 <!doctype html>
-<html lang="en">
+<html lang="sw" data-lang="sw">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script is:inline>
+    try { var l = localStorage.getItem('lang'); if (l === 'en' || l === 'sw') { document.documentElement.dataset.lang = l; document.documentElement.lang = l; } } catch (e) {}
+  </script>
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
@@ -27,8 +31,8 @@ const canonical = abs(Astro.url.pathname);
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <a class="sr-only" href="#main">Skip to content</a>
-  {demoMode && <div class="mono" style="background: var(--lime); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 10px 5%; font-size: 13px; text-align: center">DEMO: RATINGS SHOWN HERE ARE DRAFTS AND HAVE NOT BEEN REVIEWED</div>}
+  <a class="sr-only" href="#main"><T sw="Ruka hadi maudhui" en="Skip to content" /></a>
+  {demoMode && <div class="mono" style="background: var(--lime); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 10px 5%; font-size: 13px; text-align: center"><T sw="MAJARIBIO: TATHMINI ZINAZOONEKANA HAPA NI RASIMU NA HAZIJAKAGULIWA" en="DEMO: RATINGS SHOWN HERE ARE DRAFTS AND HAVE NOT BEEN REVIEWED" /></div>}
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/">
@@ -36,20 +40,38 @@ const canonical = abs(Astro.url.pathname);
         {site.name}
       </a>
       <nav class="nav" aria-label="Main">
-        <a href="/check/">Check a post</a>
-        <a href="/#claims">Claims</a>
-        <a href="/method/">How we rate</a>
-        <a href="/method/#corrections">Corrections</a>
-        <a class="btn btn-dark" href="/submit/">Submit a claim</a>
+        <a href="/check/"><T sw="Hakiki chapisho" en="Check a post" /></a>
+        <a href="/#claims"><T sw="Madai" en="Claims" /></a>
+        <a href="/method/"><T sw="Tunavyopima" en="How we rate" /></a>
+        <a href="/method/#corrections"><T sw="Marekebisho" en="Corrections" /></a>
+        <button type="button" id="langBtn" class="lang-btn"><span data-l="sw" aria-label="Switch to English">EN</span><span data-l="en" aria-label="Badili kwenda Kiswahili">SW</span></button>
+        <a class="btn btn-dark" href="/submit/"><T sw="Tuma dai" en="Submit a claim" /></a>
       </nav>
     </div>
   </header>
   <main id="main"><slot /></main>
   <footer class="site-footer">
     <div class="wrap">
-      <span style="max-width: 560px">{site.name} is non-partisan. We rate claims, not people. If new evidence changes a rating, we update it and log the correction. Published by {site.publisher}.</span>
+      <span style="max-width: 560px"><T sw={`${site.name} haiegemei upande wowote. Tunapima madai, si watu. Ushahidi mpya ukibadilisha tathmini, tunaisasisha na kurekodi marekebisho. Imechapishwa na ${site.publisher}.`} en={`${site.name} is non-partisan. We rate claims, not people. If new evidence changes a rating, we update it and log the correction. Published by ${site.publisher}.`} /></span>
       <a class="mono" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
     </div>
   </footer>
+  <script is:inline>
+    (function () {
+      var root = document.documentElement;
+      function apply() {
+        var l = root.dataset.lang;
+        document.querySelectorAll('[data-ph-sw]').forEach(function (el) { el.placeholder = el.getAttribute('data-ph-' + l) || el.placeholder; });
+        document.dispatchEvent(new CustomEvent('langchange', { detail: l }));
+      }
+      document.getElementById('langBtn').addEventListener('click', function () {
+        var l = root.dataset.lang === 'en' ? 'sw' : 'en';
+        root.dataset.lang = l; root.lang = l;
+        try { localStorage.setItem('lang', l); } catch (e) {}
+        apply();
+      });
+      apply();
+    })();
+  </script>
 </body>
 </html>

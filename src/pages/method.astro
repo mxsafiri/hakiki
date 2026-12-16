@@ -1,50 +1,51 @@
 ---
 import Base from '../layouts/Base.astro';
+import T from '../components/T.astro';
 import { statuses, site } from '../config.mjs';
 
 const steps = [
-  ['Log', 'Every checkable statement becomes its own entry, with who said it, where, when and the timestamp.'],
-  ['Archive', 'We save each source to the Internet Archive so it cannot quietly change or disappear.'],
-  ['Check', 'We prefer primary records (gazettes, registries, official filings) over press reports.'],
-  ['Review', 'A second person reviews every rating before it is published.'],
-  ['Publish', 'The claim, the rating and every source go up together, so readers can check our work.'],
-  ['Correct', 'If new evidence changes a rating, we update it and log what changed and when.'],
+  ['Sajili', 'Log', 'Kila kauli inayoweza kuhakikiwa inakuwa dai lake, pamoja na aliyeitoa, wapi, lini na muda wake.', 'Every checkable statement becomes its own entry, with who said it, where, when and the timestamp.'],
+  ['Hifadhi', 'Archive', 'Tunahifadhi kila chanzo kwenye Internet Archive ili kisibadilishwe wala kupotea kimyakimya.', 'We save each source to the Internet Archive so it cannot quietly change or disappear.'],
+  ['Hakiki', 'Check', 'Tunatanguliza kumbukumbu rasmi (gazeti la serikali, rejista, nyaraka rasmi) kuliko ripoti za vyombo vya habari.', 'We prefer primary records (gazettes, registries, official filings) over press reports.'],
+  ['Kagua', 'Review', 'Mtu wa pili anakagua kila tathmini kabla haijachapishwa.', 'A second person reviews every rating before it is published.'],
+  ['Chapisha', 'Publish', 'Dai, tathmini na kila chanzo vinachapishwa pamoja, ili wasomaji wakague kazi yetu.', 'The claim, the rating and every source go up together, so readers can check our work.'],
+  ['Rekebisha', 'Correct', 'Ushahidi mpya ukibadilisha tathmini, tunaisasisha na kurekodi kilichobadilika na lini.', 'If new evidence changes a rating, we update it and log what changed and when.'],
 ];
 ---
-<Base title="How we rate" description="Our ratings, our process and our corrections policy.">
+<Base title="Tunavyopima / How we rate" description="Tathmini zetu, mchakato wetu na sera ya marekebisho. Our ratings, process and corrections policy.">
   <section class="dots" style="color: #fff; padding: 72px 0">
     <div class="wrap">
-      <span class="mono" style="font-size: 14px">METHOD</span>
-      <h1 style="margin: 12px 0 0; font: 700 clamp(40px, 6vw, 72px)/1 var(--display); letter-spacing: -0.02em">How we rate claims</h1>
+      <span class="mono" style="font-size: 14px"><T sw="MBINU" en="METHOD" /></span>
+      <h1 style="margin: 12px 0 0; font: 700 clamp(40px, 6vw, 72px)/1 var(--display); letter-spacing: -0.02em"><T sw="Tunavyopima madai" en="How we rate claims" /></h1>
     </div>
   </section>
   <div class="paper" style="padding: 64px 0 96px">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 40px; max-width: 960px">
       <section class="box">
-        <h2 style="margin: 0 0 20px; font: 700 28px var(--display)">Ratings</h2>
+        <h2 style="margin: 0 0 20px; font: 700 28px var(--display)"><T sw="Tathmini" en="Ratings" /></h2>
         {Object.entries(statuses).map(([name, s]) => (
           <div class="src-row" style="align-items: center">
-            <span class="pill pill-lg" style={`background:${s.bg};color:${s.fg}`}>{name}</span>
-            <span style="flex: 1 1 360px; font-size: 17px">{s.meaning}</span>
+            <span class="pill pill-lg" style={`background:${s.bg};color:${s.fg}`}><T sw={s.sw} en={name} /></span>
+            <span style="flex: 1 1 360px; font-size: 17px"><T sw={s.meaningSw} en={s.meaning} /></span>
           </div>
         ))}
       </section>
       <section class="box">
-        <h2 style="margin: 0 0 20px; font: 700 28px var(--display)">Process</h2>
+        <h2 style="margin: 0 0 20px; font: 700 28px var(--display)"><T sw="Mchakato" en="Process" /></h2>
         <ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px">
-          {steps.map(([t, d], i) => (
+          {steps.map(([tsw, ten, dsw, den], i) => (
             <li style="border: 2px solid var(--ink); border-radius: 16px; padding: 18px 20px; background: #fff">
               <span class="mono" style="font-size: 13px; color: var(--blue)">0{i + 1}</span>
-              <strong style="display: block; font: 700 20px var(--display); margin: 4px 0 6px">{t}</strong>
-              <span style="font-size: 16px; color: var(--muted)">{d}</span>
+              <strong style="display: block; font: 700 20px var(--display); margin: 4px 0 6px"><T sw={tsw} en={ten} /></strong>
+              <span style="font-size: 16px; color: var(--muted)"><T sw={dsw} en={den} /></span>
             </li>
           ))}
         </ol>
       </section>
       <section class="box" id="corrections">
-        <h2 style="margin: 0 0 12px; font: 700 28px var(--display)">Corrections</h2>
-        <p style="margin: 0 0 10px; font-size: 17px">We rate claims, not people, and we apply the same standard whoever makes the claim.</p>
-        <p style="margin: 0; font-size: 17px">If you have a document that changes a rating, email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>. Corrected entries show what changed and the date.</p>
+        <h2 style="margin: 0 0 12px; font: 700 28px var(--display)"><T sw="Marekebisho" en="Corrections" /></h2>
+        <p style="margin: 0 0 10px; font-size: 17px"><T sw="Tunapima madai, si watu, na tunatumia kipimo kilekile bila kujali nani ametoa dai." en="We rate claims, not people, and we apply the same standard whoever makes the claim." /></p>
+        <p style="margin: 0; font-size: 17px"><T sw="Ukiwa na nyaraka inayobadilisha tathmini, tuma barua pepe kwa" en="If you have a document that changes a rating, email" /> <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>. <T sw="Madai yaliyorekebishwa yanaonyesha kilichobadilika na tarehe." en="Corrected entries show what changed and the date." /></p>
       </section>
     </div>
   </div>

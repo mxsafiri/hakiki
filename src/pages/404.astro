@@ -1,12 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
+import T from '../components/T.astro';
 ---
-<Base title="Not found">
+<Base title="Haipatikani / Not found">
   <section class="dots" style="color: #fff; padding: 120px 0">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 20px">
       <span class="mono" style="font-size: 14px">404</span>
-      <h1 style="margin: 0; font: 700 clamp(40px, 6vw, 72px)/1 var(--display)">That page is not on the record.</h1>
-      <a class="btn btn-lime" href="/" style="align-self: flex-start">Back to all claims</a>
+      <h1 style="margin: 0; font: 700 clamp(40px, 6vw, 72px)/1 var(--display)"><T sw="Ukurasa huu haupo kwenye kumbukumbu." en="That page is not on the record." /></h1>
+      <a class="btn btn-lime" href="/" style="align-self: flex-start"><T sw="Rudi kwenye madai yote" en="Back to all claims" /></a>
     </div>
   </section>
 </Base>

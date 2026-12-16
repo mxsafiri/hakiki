@@ -1,103 +1,111 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { claims, tone, fmtDate } from '../../../lib/claims.mjs';
-import { abs } from '../../../config.mjs';
+import T from '../../../components/T.astro';
+import Status from '../../../components/Status.astro';
+import { claims, fmtDate } from '../../../lib/claims.mjs';
+import { abs, statuses } from '../../../config.mjs';
 
 export function getStaticPaths() {
   return claims.map((c) => ({ params: { id: c.id.toLowerCase() }, props: { c } }));
 }
 
 const { c } = Astro.props;
-const t = tone(c.status);
 const num = parseInt(c.id.replace(/\D/g, ''), 10);
 const pageUrl = abs(Astro.url.pathname);
-const shareText = `Claim: "${c.claim}" Rating: ${c.status}. Sources:`;
-const wa = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${pageUrl}`)}`;
-const x = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`;
+const sw = statuses[c.status]?.sw || c.status;
+const shareSw = `Dai: "${c.claimSw || c.claim}" Tathmini: ${sw}. Vyanzo:`;
+const shareEn = `Claim: "${c.claim}" Rating: ${c.status}. Sources:`;
+const wa = (t) => `https://wa.me/?text=${encodeURIComponent(`${t} ${pageUrl}`)}`;
+const x = (t) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(t)}&url=${encodeURIComponent(pageUrl)}`;
+const pending = { sw: 'Inasubiri', en: 'Pending' };
 const log = [
-  { step: 'Claim logged', when: fmtDate(c.claimDate), done: true },
-  { step: 'Checked against records', when: c.record ? 'Done' : 'Pending', done: !!c.record },
-  { step: 'Second review', when: c.reviewedOn ? fmtDate(c.reviewedOn) : 'Pending', done: !!c.reviewedOn },
+  { sw: 'Dai limesajiliwa', en: 'Claim logged', when: { sw: fmtDate(c.claimDate), en: fmtDate(c.claimDate) }, done: true },
+  { sw: 'Limelinganishwa na kumbukumbu', en: 'Checked against records', when: c.record ? { sw: 'Imekamilika', en: 'Done' } : pending, done: !!c.record },
+  { sw: 'Ukaguzi wa pili', en: 'Second review', when: c.reviewedOn ? { sw: fmtDate(c.reviewedOn), en: fmtDate(c.reviewedOn) } : pending, done: !!c.reviewedOn },
 ];
+const kindSw = { Primary: 'KUMBUKUMBU RASMI', Press: 'HABARI', Company: 'KAMPUNI', Report: 'RIPOTI', Document: 'NYARAKA' };
 ---
-<Base title={c.claim} description={`${c.status}: ${c.record}`} ogImage={`/claims/${c.id.toLowerCase()}/og.png`}>
+<Base title={c.claimSw || c.claim} description={`${sw}: ${c.recordSw || c.record}`} ogImage={`/claims/${c.id.toLowerCase()}/og.png`}>
   <div class="paper" style="padding: 56px 0 96px">
     <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
 
       <article style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
         <div class="mono" style="display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px; color: var(--muted-2); text-transform: uppercase">
-          <a href="/#claims" style="color: inherit">All claims</a><span aria-hidden="true">/</span>
+          <a href="/#claims" style="color: inherit"><T sw="Madai yote" en="All claims" /></a><span aria-hidden="true">/</span>
           <span>{c.id} / {c.sector}</span><span aria-hidden="true">/</span>
-          <span>Claimed {fmtDate(c.claimDate)} on {c.whereUrl ? <a href={c.whereUrl} rel="nofollow noopener">{c.where}</a> : c.where} by {c.claimedBy}</span>
+          <span><T sw={`Lilitolewa ${fmtDate(c.claimDate)} kwenye ${c.where} na ${c.claimedBy}`} en={`Claimed ${fmtDate(c.claimDate)} on ${c.where} by ${c.claimedBy}`} />{c.whereUrl && <> (<a href={c.whereUrl} rel="nofollow noopener"><T sw="chanzo" en="source" /></a>)</>}</span>
         </div>
-        {!c.reviewedOn && <p class="draft" style="align-self: flex-start; margin: 0">DRAFT: AWAITING SECOND REVIEW</p>}
+        {!c.reviewedOn && <p class="draft" style="align-self: flex-start; margin: 0"><T sw="RASIMU: INASUBIRI UKAGUZI WA PILI" en="DRAFT: AWAITING SECOND REVIEW" /></p>}
 
         <div class="stack">
           <div class="claim-card">
             <span class="num">{num}</span>
-            <p class="label">The claim</p>
-            <h1 style="margin: 0; font: 500 clamp(24px, 3vw, 32px)/1.28 var(--sans)">{c.claim}</h1>
+            <p class="label"><T sw="Dai" en="The claim" /></p>
+            <h1 style="margin: 0; font: 500 clamp(24px, 3vw, 32px)/1.28 var(--sans)"><T sw={c.claimSw || c.claim} en={c.claim} /></h1>
           </div>
           <section class="record-card" style="display: flex; flex-direction: column; gap: 16px">
             <div class="record-head" style="margin: 0">
-              <h2 class="label" style="margin: 0">The record</h2>
-              <span class="pill pill-lg" style={`background:${t.bg};color:${t.fg}`}>{c.status}</span>
+              <h2 class="label" style="margin: 0"><T sw="Kumbukumbu zinaonyesha" en="The record" /></h2>
+              <Status status={c.status} large />
             </div>
-            <p style="margin: 0; font-size: 18px; line-height: 1.6">{c.record}</p>
+            <p style="margin: 0; font-size: 18px; line-height: 1.6"><T sw={c.recordSw || c.record} en={c.record} /></p>
             {c.openQuestion && (
               <div style="border-top: 2px dashed #C9CDD4; padding-top: 16px">
-                <div class="mono" style="font-size: 13px; color: var(--blue); margin-bottom: 6px">STILL CHECKING</div>
-                <p style="margin: 0; font-size: 16px; color: var(--muted)">{c.openQuestion}</p>
+                <div class="mono" style="font-size: 13px; color: var(--blue); margin-bottom: 6px"><T sw="BADO TUNACHUNGUZA" en="STILL CHECKING" /></div>
+                <p style="margin: 0; font-size: 16px; color: var(--muted)"><T sw={c.openQuestionSw || c.openQuestion} en={c.openQuestion} /></p>
               </div>
             )}
           </section>
         </div>
 
         <section class="box">
-          <h2 style="margin: 0 0 6px; font: 700 24px var(--display)">Sources</h2>
-          {c.sources.length === 0 && <p style="margin: 0; color: var(--muted)">The claimant provided no documents, and we found none on the public record.</p>}
+          <h2 style="margin: 0 0 6px; font: 700 24px var(--display)"><T sw="Vyanzo" en="Sources" /></h2>
+          {c.sources.length === 0 && <p style="margin: 0; color: var(--muted)"><T sw="Aliyetoa dai hakutoa nyaraka zozote, na hatukupata yoyote kwenye kumbukumbu za umma." en="The claimant provided no documents, and we found none on the public record." /></p>}
           {c.sources.map((s) => (
             <div class="src-row">
               <a href={s.url} rel="noopener" style="font-weight: 600">{s.title}</a>
               <span class="mono" style="font-size: 13px; color: var(--muted-2)">
-                {s.kind?.toUpperCase()} / <a href={`https://web.archive.org/web/*/${s.url}`} rel="noopener" style="color: inherit">ARCHIVE</a>
+                <T sw={kindSw[s.kind] || (s.kind || '').toUpperCase()} en={(s.kind || '').toUpperCase()} /> / <a href={`https://web.archive.org/web/*/${s.url}`} rel="noopener" style="color: inherit"><T sw="NAKALA" en="ARCHIVE" /></a>
               </span>
             </div>
           ))}
-          {c.registry && <p class="mono" style="margin: 16px 0 0; font-size: 13px; color: var(--muted-2)">RECORDS HELD BY: {c.registry.toUpperCase()}</p>}
+          {c.registry && <p class="mono" style="margin: 16px 0 0; font-size: 13px; color: var(--muted-2)"><T sw="KUMBUKUMBU ZINASHIKILIWA NA:" en="RECORDS HELD BY:" /> {c.registry.toUpperCase()}</p>}
         </section>
       </article>
 
       <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
         <div style="background: var(--blue); color: #fff; border: 3px solid var(--ink); border-radius: 22px; padding: 26px; display: flex; flex-direction: column; gap: 12px">
-          <h2 style="margin: 0; font: 700 24px var(--display)">Share this check</h2>
-          <p style="margin: 0; font-size: 16px">Send the record, not the rumour.</p>
-          <a class="btn btn-lime" href={wa} rel="noopener">Share on WhatsApp</a>
-          <a class="btn btn-white" href={x} rel="noopener">Post on X</a>
-          <a class="btn btn-ghost" href={`/claims/${c.id.toLowerCase()}/card.png`} download={`${c.id.toLowerCase()}-share-card.png`}>Download share card</a>
-          <button class="btn btn-ghost" type="button" id="copy" data-url={pageUrl}>Copy link</button>
+          <h2 style="margin: 0; font: 700 24px var(--display)"><T sw="Shiriki uhakiki huu" en="Share this check" /></h2>
+          <p style="margin: 0; font-size: 16px"><T sw="Tuma ukweli, si uvumi." en="Send the record, not the rumour." /></p>
+          <a class="btn btn-lime" data-l="sw" href={wa(shareSw)} rel="noopener">Shiriki WhatsApp</a>
+          <a class="btn btn-lime" data-l="en" href={wa(shareEn)} rel="noopener">Share on WhatsApp</a>
+          <a class="btn btn-white" data-l="sw" href={x(shareSw)} rel="noopener">Chapisha X</a>
+          <a class="btn btn-white" data-l="en" href={x(shareEn)} rel="noopener">Post on X</a>
+          <a class="btn btn-ghost" href={`/claims/${c.id.toLowerCase()}/card.png`} download={`${c.id.toLowerCase()}-share-card.png`}><T sw="Pakua kadi ya kushiriki" en="Download share card" /></a>
+          <button class="btn btn-ghost" type="button" id="copy" data-url={pageUrl}><T sw="Nakili kiungo" en="Copy link" /></button>
         </div>
 
         <div class="box" style="padding: 26px">
-          <h2 style="margin: 0 0 16px; font: 700 22px var(--display)">Check log</h2>
+          <h2 style="margin: 0 0 16px; font: 700 22px var(--display)"><T sw="Hatua za uhakiki" en="Check log" /></h2>
           <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
             {log.map((l) => (
               <li style="display: flex; gap: 12px; align-items: flex-start">
                 <span aria-hidden="true" style={`flex: none; width: 14px; height: 14px; margin-top: 5px; border-radius: 50%; border: 2px solid #111; background: ${l.done ? '#D7F26B' : '#fff'}`}></span>
-                <span><strong style="display: block; font-weight: 600">{l.step}</strong><span class="mono" style="font-size: 13px; color: var(--muted-2)">{l.when}</span></span>
+                <span><strong style="display: block; font-weight: 600"><T sw={l.sw} en={l.en} /></strong><span class="mono" style="font-size: 13px; color: var(--muted-2)"><T sw={l.when.sw} en={l.when.en} /></span></span>
               </li>
             ))}
           </ol>
         </div>
 
-        <a href="/submit/" style="display: block; text-align: center; padding: 16px; border: 2px dashed var(--ink); border-radius: 16px; background: #fff; color: var(--ink); text-decoration: none; font-weight: 500">Have a document we missed? Send it.</a>
+        <a href="/submit/" style="display: block; text-align: center; padding: 16px; border: 2px dashed var(--ink); border-radius: 16px; background: #fff; color: var(--ink); text-decoration: none; font-weight: 500"><T sw="Una nyaraka tuliyoikosa? Itume." en="Have a document we missed? Send it." /></a>
       </aside>
     </div>
   </div>
   <script>
-    const b = document.getElementById('copy');
+    const b = document.getElementById('copy') as HTMLButtonElement | null;
     b?.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(b.dataset.url); b.textContent = 'Link copied'; } catch { b.textContent = b.dataset.url; }
+      const sw = document.documentElement.dataset.lang !== 'en';
+      try { await navigator.clipboard.writeText(b.dataset.url!); b.textContent = sw ? 'Kiungo kimenakiliwa' : 'Link copied'; } catch { b.textContent = b.dataset.url!; }
     });
   </script>
 </Base>

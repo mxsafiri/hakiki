@@ -1,0 +1,7 @@
+---
+import T from './T.astro';
+import { statuses } from '../config.mjs';
+const { status, large = false } = Astro.props;
+const s = statuses[status] || statuses['Unproven'];
+---
+<span class={large ? 'pill pill-lg' : 'pill'} style={`background:${s.bg};color:${s.fg}`}><T sw={s.sw} en={status} /></span>

@@ -1,14 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
+import T from '../components/T.astro';
 import { site } from '../config.mjs';
 // Without a custom endpoint, Netlify Forms collects submissions (free tier, no setup).
 const action = site.submitEndpoint || '/submit/?sent=1';
 ---
-<Base title="Submit a claim" description="Send us a claim to check against the public record.">
+<Base title="Tuma dai / Submit a claim" description="Tutumie dai tulihakiki. Send us a claim to check.">
   <section class="dots" style="color: #fff; padding: 72px 0">
     <div class="wrap">
-      <span class="mono" style="font-size: 14px">SUBMIT</span>
-      <h1 style="margin: 12px 0 0; font: 700 clamp(40px, 6vw, 72px)/1 var(--display); letter-spacing: -0.02em">Seen a claim? Send it.</h1>
+      <span class="mono" style="font-size: 14px"><T sw="TUMA" en="SUBMIT" /></span>
+      <h1 style="margin: 12px 0 0; font: 700 clamp(40px, 6vw, 72px)/1 var(--display); letter-spacing: -0.02em"><T sw="Umeona dai? Litume." en="Seen a claim? Send it." /></h1>
     </div>
   </section>
   <div class="paper" style="padding: 64px 0 96px">
@@ -16,22 +17,22 @@ const action = site.submitEndpoint || '/submit/?sent=1';
       <form class="box" name="claim-submit" method="POST" action={action} data-netlify={site.submitEndpoint ? undefined : 'true'} netlify-honeypot="company" style="display: flex; flex-direction: column; gap: 20px">
         <input type="hidden" name="form-name" value="claim-submit" />
         <p hidden><label>Leave empty <input name="company" /></label></p>
-        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600">The claim, in the speaker's words
+        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600"><T sw="Dai, kwa maneno ya aliyelitoa" en="The claim, in the speaker's words" />
           <textarea name="claim" required rows="4" style="border: 2px solid var(--ink); border-radius: 12px; padding: 14px; font: 400 17px var(--sans)"></textarea>
         </label>
-        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600">Link to where it was said
+        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600"><T sw="Kiungo cha mahali liliposemwa" en="Link to where it was said" />
           <input name="link" type="url" placeholder="https://" style="min-height: 52px; border: 2px solid var(--ink); border-radius: 12px; padding: 0 14px; font: 400 17px var(--sans)" />
         </label>
-        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600">Who said it, and when (optional)
+        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600"><T sw="Nani alilisema, na lini (si lazima)" en="Who said it, and when (optional)" />
           <input name="who" type="text" style="min-height: 52px; border: 2px solid var(--ink); border-radius: 12px; padding: 0 14px; font: 400 17px var(--sans)" />
         </label>
-        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600">Any documents that help (optional)
-          <textarea name="documents" rows="3" placeholder="Links to records, filings or reports" style="border: 2px solid var(--ink); border-radius: 12px; padding: 14px; font: 400 17px var(--sans)"></textarea>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 600"><T sw="Nyaraka zozote zinazosaidia (si lazima)" en="Any documents that help (optional)" />
+          <textarea name="documents" rows="3" placeholder="Viungo vya kumbukumbu, nyaraka au ripoti" data-ph-sw="Viungo vya kumbukumbu, nyaraka au ripoti" data-ph-en="Links to records, filings or reports" style="border: 2px solid var(--ink); border-radius: 12px; padding: 14px; font: 400 17px var(--sans)"></textarea>
         </label>
-        <p style="margin: 0; font-size: 14px; color: var(--muted)">We do not publish your name or contact details.</p>
-        <button class="btn btn-lime" type="submit" style="align-self: flex-start; border-width: 3px">Send the claim</button>
+        <p style="margin: 0; font-size: 14px; color: var(--muted)"><T sw="Hatuchapishi jina lako wala mawasiliano yako." en="We do not publish your name or contact details." /></p>
+        <button class="btn btn-lime" type="submit" style="align-self: flex-start; border-width: 3px"><T sw="Tuma dai" en="Send the claim" /></button>
       </form>
-      <p id="sent" hidden class="box" style="margin: 24px 0 0; font-size: 18px; font-weight: 600">Thanks. It is in the review queue.</p>
+      <p id="sent" hidden class="box" style="margin: 24px 0 0; font-size: 18px; font-weight: 600"><T sw="Asante. Limeingia kwenye foleni ya ukaguzi." en="Thanks. It is in the review queue." /></p>
       <script>if (new URLSearchParams(location.search).has('sent')) document.getElementById('sent').hidden = false;</script>
     </div>
   </div>
