@@ -18,7 +18,7 @@ const countLine = (lang) => Object.entries(n).map(([s, k]) => `${k} ${(lang === 
       <span class="mono" style="font-size: 15px; text-transform: uppercase"><T sw="Hakikisha kwa kumbukumbu za umma / Tanzania" en="Verify against the public record / Tanzania" /></span>
       <h1 style="margin: 0; font: 700 clamp(44px, 7vw, 96px)/0.98 var(--display); letter-spacing: -0.03em; max-width: 900px"><T sw="Unataka kuhakikisha?" en="Want to verify something?" /></h1>
       <p style="margin: 0; font-size: 21px; max-width: 720px"><T sw="Tunatafuta kwenye habari na kumbukumbu rasmi." en="We search the news and official records." /></p>
-      <form id="searchForm" style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px">
+      <form id="searchForm" action="/" onsubmit="return false" style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px">
         <label for="post" class="sr-only"><T sw="Bandika ulichoona au ulichosikia" en="Paste what you saw or heard" /></label>
         <input id="post" class="search" type="search" placeholder="Bandika ulichoona au ulichosikia" data-ph-sw="Bandika ulichoona au ulichosikia" data-ph-en="Paste what you saw or heard" autocomplete="off" enterkeyhint="search" />
         <button id="run" class="btn btn-lime" type="submit" style="min-height: 56px; border-width: 3px; border-radius: 14px"><T sw="Hakikisha" en="Verify" /></button>

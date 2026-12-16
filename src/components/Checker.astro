@@ -40,13 +40,14 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
               <p id="flMsg" hidden style="margin: 0; font-weight: 600"></p>
               <div id="flOut" style="display: flex; flex-direction: column; gap: 14px"></div>
             </div>
-            <form name="claim-check" method="POST" data-netlify="true" netlify-honeypot="company" action="/check/?sent=1" style="margin: 0">
+            <form id="reviewForm" name="claim-check" method="POST" data-netlify="true" netlify-honeypot="company" action="/check/?sent=1" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
               <input type="hidden" name="form-name" value="claim-check" />
               <p hidden><label>Leave empty <input name="company" /></label></p>
               <input type="hidden" name="post" id="f-post" />
               <input type="hidden" name="link" id="f-link" />
               <input type="hidden" name="language" id="f-lang" />
               <button class="btn btn-lime" type="submit"><T sw="Tuma ili tuhakikishe" en="Send to verify" /></button>
+              <span id="reviewMsg" style="font-weight: 600"></span>
             </form>
           </section>
         </div>
@@ -187,11 +188,23 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
       renderMatches(); renderFirstLook(); runCoverage(text); $('youSaw').textContent = text;
       $('f-post').value = text.slice(0, 5000);
       $('f-link').value = ($('link')?.value || '').trim();
-      $('f-lang').value = isSw() ? 'sw' : 'en';
+      $('f-lang').value = isSw() ? 'sw' : 'en'; $('reviewMsg').textContent = ''; (document.querySelector('#reviewForm button') as HTMLButtonElement).hidden = false;
       $('results').hidden = false; const w = document.getElementById('resultsWrap'); if (w) w.hidden = false;
       $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     };
     $('run').addEventListener('click', (e: Event) => { e.preventDefault(); runCheck(); });
+    $('reviewForm').addEventListener('submit', async (e: Event) => {
+      e.preventDefault();
+      const f = e.target as HTMLFormElement; const msg = $('reviewMsg'); const btn = f.querySelector('button') as HTMLButtonElement;
+      btn.disabled = true;
+      try {
+        const r = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(f) as any).toString() });
+        if (!r.ok) throw new Error(String(r.status));
+        btn.hidden = true; msg.textContent = L('Asante. Imetumwa kwa wakaguzi.', 'Thanks. Sent to reviewers.');
+      } catch {
+        btn.disabled = false; msg.textContent = L('Haikutumwa. Kipengele hiki bado hakijawashwa kwenye tovuti.', 'Not sent. This feature is not switched on for the site yet.');
+      }
+    });
     $('searchForm')?.addEventListener('submit', (e: Event) => { e.preventDefault(); runCheck(); });
 
     $('flRun').addEventListener('click', async () => {
