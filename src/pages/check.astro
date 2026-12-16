@@ -34,6 +34,17 @@ const index = claims.map((c) => ({
           <div id="matches" style="display: flex; flex-direction: column; gap: 20px"></div>
         </section>
 
+        <section class="box" id="fl" style="display: flex; flex-direction: column; gap: 14px; border-style: dashed">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+            <h2 style="margin: 0; font: 700 24px var(--display)">AI first look</h2>
+            <span class="draft">FIRST LOOK, NOT A VERDICT</span>
+          </div>
+          <p style="margin: 0; color: var(--muted)">An AI searches what has been published and reports what it finds, ranked by source strength. It does not rate the claim. Only a human reviewer does that.</p>
+          <button id="flRun" class="btn btn-white" type="button" style="align-self: flex-start">Get a first look</button>
+          <p id="flMsg" hidden style="margin: 0; font-weight: 600"></p>
+          <div id="flOut" style="display: flex; flex-direction: column; gap: 14px"></div>
+        </section>
+
         <section class="box" style="display: flex; flex-direction: column; gap: 14px">
           <h2 style="margin: 0; font: 700 24px var(--display)">Look it up yourself</h2>
           <p style="margin: 0; color: var(--muted)">Primary records beat news reports, and news reports beat blogs. Ten sites repeating one claim are still one source.</p>
@@ -125,10 +136,44 @@ const index = claims.map((c) => ({
       ];
       $('lookups').innerHTML = links.map(([t, u]) => `<a class="btn btn-white" href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
 
+      $('flOut').innerHTML = ''; $('flMsg').hidden = true; $('flRun').hidden = false; $('flRun').disabled = false; $('flRun').textContent = 'Get a first look';
       $('f-post').value = text.slice(0, 5000);
       $('f-link').value = $('link').value.trim();
       $('results').hidden = false;
       $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    const FIND = {
+      backed_by_record: ['Sources back this', '#D6F5DD', '#0E5A22'],
+      contradicted_by_record: ['Sources contradict this', '#FFD9D9', '#8A1010'],
+      mixed: ['Sources disagree', '#FFEBB0', '#5E4500'],
+      nothing_found: ['Nothing published found', '#E4E6EA', '#2F343B'],
+    };
+    const TIER = { primary: 'Primary record', news: 'News', other: 'Other' };
+    $('flRun').addEventListener('click', async () => {
+      const b = $('flRun'), msg = $('flMsg');
+      b.disabled = true; b.textContent = 'Searching published sources...'; msg.hidden = true;
+      try {
+        const r = await fetch('/api/first-look', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: $('post').value.trim() }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.message || (r.status === 404 ? 'The first look is not switched on for this site yet.' : 'The first look is not available right now.'));
+        b.hidden = true;
+        const claims = (d.claims || []).map((c) => {
+          const f = FIND[c.finding] || FIND.nothing_found;
+          return `<div style="border:2px solid var(--ink);border-radius:16px;padding:18px 20px;background:#fff;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+              <strong style="font-size:17px">${esc(c.claim)}</strong>
+              <span class="pill" style="background:${f[1]};color:${f[2]}">${esc(f[0])}</span></div>
+            <p style="margin:0">${esc(c.summary || '')}</p>
+            <span class="mono" style="font-size:12px;color:var(--muted-2)">STRONGEST SOURCE: ${esc((TIER[c.strongest_source] || 'None').toUpperCase())}</span></div>`;
+        }).join('');
+        const src = (d.sources || []).map((s) => `<div class="src-row"><a href="${esc(s.url)}" target="_blank" rel="noopener nofollow" style="font-weight:600">${esc(s.title)}</a><span class="mono" style="font-size:12px;color:var(--muted-2)">${esc(TIER[s.tier] || 'Other').toUpperCase()}</span></div>`).join('');
+        $('flOut').innerHTML = claims + (src ? `<div><h3 style="margin:8px 0 0;font:700 18px var(--display)">What it read</h3>${src}</div>` : '')
+          + (d.searched ? '' : '<p style="margin:0;font-weight:600">No live search ran for this answer. Treat it with extra care.</p>')
+          + '<p class="mono" style="margin:0;font-size:12px;color:var(--muted-2)">AI-GENERATED. CAN BE WRONG. SEND IT TO REVIEWERS FOR A RATING.</p>';
+      } catch (e) {
+        msg.textContent = e.message; msg.hidden = false; b.disabled = false; b.textContent = 'Try again';
+      }
     });
   </script>
 </Base>

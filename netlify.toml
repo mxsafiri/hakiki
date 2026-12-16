@@ -3,6 +3,12 @@
   command = "npm run build"
   publish = "dist"
 
+[functions]
+  directory = "netlify/functions"
+
+# AI first look: add GEMINI_API_KEY in Netlify (Site configuration > Environment variables).
+# Without it the site works; the "Get a first look" button says it is not switched on.
+
 [build.environment]
   NODE_VERSION = "22"
   # MVP demo: drafts are shown under a "not reviewed" banner and hidden from search engines.
