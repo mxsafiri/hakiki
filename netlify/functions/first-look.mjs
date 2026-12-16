@@ -89,7 +89,7 @@ export default async (req) => {
   }
   const status = last?.status || 500;
   const message = status === 429
-    ? 'The free AI allowance is used up for now. Try again later, or send it to reviewers.'
+    ? 'The free AI allowance is used up for now. See the published coverage above, or send it to reviewers.'
     : status === 401 || status === 403 ? 'The AI key was refused. Check GEMINI_API_KEY in Netlify.'
     : 'The first look is not available right now.';
   return json({ error: 'upstream', status, message }, 502);
