@@ -3,7 +3,7 @@
 import T from './T.astro';
 import { claims, tone } from '../lib/claims.mjs';
 import { statuses } from '../config.mjs';
-const { autofocus = false } = Astro.props;
+const { autofocus = false, bare = false } = Astro.props;
 const index = claims.map((c) => ({
   id: c.id, status: c.status, statusSw: statuses[c.status]?.sw || c.status, sector: c.sector,
   claim: c.claim, claimSw: c.claimSw || '', record: c.record, recordSw: c.recordSw || '',
@@ -12,6 +12,7 @@ const index = claims.map((c) => ({
 const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px var(--sans)';
 ---
 <div class="checker" style="display: flex; flex-direction: column; gap: 32px">
+{!bare && (
 <div class="box" style="display: flex; flex-direction: column; gap: 16px">
         <label for="post" style="font: 700 22px var(--display)"><T sw="Ulichoona au ulichosikia" en="What you saw or heard" /></label>
         <textarea id="post" rows="6" autofocus={autofocus} placeholder="Mfano: Bandari ya Dar es Salaam imeuzwa kwa DP World" data-ph-sw="Mfano: Bandari ya Dar es Salaam imeuzwa kwa DP World" data-ph-en="For example: Dar es Salaam port was sold to DP World" style={`${field}; border-radius: 14px; padding: 16px; line-height: 1.5; resize: vertical`}></textarea>
@@ -19,53 +20,41 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
         <input id="link" type="url" placeholder="https://x.com/..." style={`${field}; min-height: 52px; padding: 0 14px`} />
         <button id="run" class="btn btn-lime" type="button" style="align-self: flex-start; border-width: 3px; min-height: 52px"><T sw="Hakikisha" en="Verify" /></button>
       </div>
+)}
 
-      <div id="results" hidden style="display: flex; flex-direction: column; gap: 28px">
-        <section class="box" id="cov" style="display: flex; flex-direction: column; gap: 14px">
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
-            <h2 style="margin: 0; font: 700 24px var(--display)"><T sw="Matokeo ya utafutaji" en="Search results" /></h2>
-            <span class="mono" style="font-size: 12px; color: var(--muted-2)"><T sw="HABARI, SI UAMUZI" en="COVERAGE, NOT A VERDICT" /></span>
+      <div id="results" hidden style="display: flex; flex-direction: column; gap: 40px">
+        <div class="stack">
+          <div class="claim-card">
+            <p class="label"><T sw="Ulichoona" en="What you saw" /></p>
+            <p id="youSaw" style="margin: 0; font-size: 21px; line-height: 1.35"></p>
           </div>
-          <p style="margin: 0; color: var(--muted)"><T sw="Tumetafuta habari zilizochapishwa kwa maneno muhimu ya chapisho. Kumbukumbu rasmi zinaonyeshwa kwanza. Tovuti nyingi zikirudia dai moja bado ni chanzo kimoja." en="We searched published news for the post's key words. Primary records come first. Many sites repeating one claim are still one source." /></p>
-          <p id="covMsg" style="margin: 0; font-weight: 600"></p>
-          <div id="covOut"></div>
-        </section>
+          <section class="record-card" id="cov" style="display: flex; flex-direction: column; gap: 12px">
+            <div class="record-head" style="margin: 0">
+              <h2 class="label" style="margin: 0"><T sw="Kilichochapishwa" en="What's been published" /></h2>
+              <span class="mono" style="font-size: 12px; color: var(--muted-2)"><T sw="VYANZO, SI UAMUZI" en="SOURCES, NOT A VERDICT" /></span>
+            </div>
+            <p id="covMsg" style="margin: 0; font-weight: 600"></p>
+            <div id="covOut"></div>
+            <div id="fl" style="display: flex; flex-direction: column; gap: 12px; border-top: 2px dashed #C9CDD4; padding-top: 14px">
+              <button id="flRun" class="btn btn-white" type="button" style="align-self: flex-start"></button>
+              <p id="flMsg" hidden style="margin: 0; font-weight: 600"></p>
+              <div id="flOut" style="display: flex; flex-direction: column; gap: 14px"></div>
+            </div>
+            <form name="claim-check" method="POST" data-netlify="true" netlify-honeypot="company" action="/check/?sent=1" style="margin: 0">
+              <input type="hidden" name="form-name" value="claim-check" />
+              <p hidden><label>Leave empty <input name="company" /></label></p>
+              <input type="hidden" name="post" id="f-post" />
+              <input type="hidden" name="link" id="f-link" />
+              <input type="hidden" name="language" id="f-lang" />
+              <button class="btn btn-lime" type="submit"><T sw="Tuma ili tuhakikishe" en="Send to verify" /></button>
+            </form>
+          </section>
+        </div>
 
         <section id="matchSec">
-          <h2 id="matchHead" style="margin: 0 0 16px; font: 700 28px var(--display)"></h2>
-          <div id="matches" style="display: flex; flex-direction: column; gap: 20px"></div>
+          <h2 id="matchHead" style="margin: 0 0 20px; font: 700 32px var(--display)"></h2>
+          <div class="grid" id="matches"></div>
         </section>
-
-        <section class="box" id="fl" style="display: flex; flex-direction: column; gap: 14px; border-style: dashed">
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
-            <h2 style="margin: 0; font: 700 24px var(--display)"><T sw="Mtazamo wa awali wa AI" en="AI first look" /></h2>
-            <span class="draft"><T sw="MTAZAMO WA AWALI, SI UAMUZI" en="FIRST LOOK, NOT A VERDICT" /></span>
-          </div>
-          <p style="margin: 0; color: var(--muted)"><T sw="AI inatafuta kilichochapishwa na kuripoti ilichokipata, ikipanga vyanzo kwa uzito wake. Haitoi tathmini. Ni mkaguzi tu anayefanya hivyo." en="An AI searches what has been published and reports what it finds, ranked by source strength. It does not rate the claim. Only a human reviewer does that." /></p>
-          <button id="flRun" class="btn btn-white" type="button" style="align-self: flex-start"></button>
-          <p id="flMsg" hidden style="margin: 0; font-weight: 600"></p>
-          <div id="flOut" style="display: flex; flex-direction: column; gap: 14px"></div>
-        </section>
-
-        <section class="box" style="display: flex; flex-direction: column; gap: 14px">
-          <h2 style="margin: 0; font: 700 24px var(--display)"><T sw="Jitafutie mwenyewe" en="Look it up yourself" /></h2>
-          <p style="margin: 0; color: var(--muted)"><T sw="Kumbukumbu rasmi zina uzito kuliko habari, na habari zina uzito kuliko blogu. Tovuti kumi zikirudia dai moja bado ni chanzo kimoja." en="Primary records beat news reports, and news reports beat blogs. Ten sites repeating one claim are still one source." /></p>
-          <div id="lookups" style="display: flex; flex-wrap: wrap; gap: 10px"></div>
-        </section>
-
-        <form name="claim-check" method="POST" data-netlify="true" netlify-honeypot="company" action="/check/?sent=1" class="box" style="display: flex; flex-direction: column; gap: 14px; background: var(--blue); color: #fff">
-          <h2 style="margin: 0; font: 700 24px var(--display)"><T sw="Unataka tuhakikishe zaidi? Tuma kwa wakaguzi." en="Want us to verify it? Send it to reviewers." /></h2>
-          <p style="margin: 0"><T sw="Mkaguzi atalilinganisha na kumbukumbu za umma. Madai yaliyohakikiwa huchapishwa hapa pamoja na vyanzo vyake." en="A reviewer checks it against the public record. Checked claims are published here with their sources." /></p>
-          <input type="hidden" name="form-name" value="claim-check" />
-          <p hidden><label>Leave empty <input name="company" /></label></p>
-          <input type="hidden" name="post" id="f-post" />
-          <input type="hidden" name="link" id="f-link" />
-          <input type="hidden" name="language" id="f-lang" />
-          <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600"><T sw="Barua pepe, ukitaka kupata jibu (si lazima)" en="Email, if you want to hear back (optional)" />
-            <input name="email" type="email" style={`${field}; min-height: 48px; padding: 0 14px`} />
-          </label>
-          <button class="btn btn-lime" type="submit" style="align-self: flex-start; border-width: 3px"><T sw="Tuma ili tuhakikishe" en="Send to verify" /></button>
-        </form>
       </div>
 
       <p id="sent" hidden class="box" style="margin: 0; font-size: 18px; font-weight: 600"><T sw="Asante. Limeingia kwenye foleni ya ukaguzi." en="Thanks. It is in the review queue." /></p>
@@ -100,25 +89,19 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
       const { list } = last;
       $('matchSec').hidden = !list.length;
       $('matchHead').textContent = list.length
-        ? L(`Tumeshahakikisha (${list.length})`, `Already verified (${list.length})`)
+        ? L(`Kilichokwisha kuhakikishwa (${list.length})`, `Already verified (${list.length})`)
         : L('Hakuna dai katika chapisho hili tulilokwisha kulihakiki', 'Nothing in this post matches a claim we have checked');
-      $('matches').innerHTML = list.map(({ c, s }: any) => `
-        <div class="stack" style="padding-top: 24px">
-          <div class="claim-card" style="padding-bottom: 56px">
-            <p class="label">${L('Kwenye chapisho', 'In the post')}</p>
-            <p style="margin:0;font-size:18px">${esc(s)}</p>
-          </div>
-          <div class="record-card">
-            <div class="record-head"><span class="label" style="margin:0">${L('Tulichohakikisha', 'Our verification')}: ${esc(c.id)}</span>
-              <span class="pill" style="background:${c.bg};color:${c.fg}">${esc(L(c.statusSw, c.status))}</span></div>
-            <p style="margin:0 0 6px;font-weight:600">${esc(L(c.claimSw || c.claim, c.claim))}</p>
-            <p style="margin:0;font-size:16px">${esc(L(c.recordSw || c.record, c.record))}</p>
-            <a href="${c.url}" style="display:inline-block;margin-top:10px;font-weight:600">${L('Fungua vyanzo', 'Open the sources')}</a>
-          </div>
-        </div>`).join('');
+      $('matches').innerHTML = list.map(({ c }: any) => `
+        <a class="card" href="${c.url}">
+          <div class="card-top mono"><span>${esc(c.id)} / ${esc(c.sector)}</span>
+            <span class="pill" style="background:${c.bg};color:${c.fg}">${esc(L(c.statusSw, c.status))}</span></div>
+          <div class="card-claim">${esc(L(c.claimSw || c.claim, c.claim))}</div>
+          <div class="card-record">${esc(L(c.recordSw || c.record, c.record))}</div>
+          <span class="card-more">${L('Soma kumbukumbu', 'Read the record')}</span>
+        </a>`).join('');
     }
 
-    function renderLookups() {
+    function renderLookups_unused() {
       if (!last) return;
       const q = keywords(last.text).join(' ');
       const g = (extra: string) => 'https://www.google.com/search?q=' + encodeURIComponent(`${q} ${extra}`.trim());
@@ -144,7 +127,7 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
 
     function renderFirstLook() {
       const b = $('flRun');
-      if (!fl) { if (!b.disabled) b.textContent = flErr ? L('Jaribu tena', 'Try again') : L('Pata mtazamo wa awali', 'Get a first look'); }
+      if (!fl) { if (!b.disabled) b.textContent = flErr ? L('Jaribu tena', 'Try again') : L('Uliza AI', 'Ask AI'); }
       $('flMsg').hidden = !flErr; $('flMsg').textContent = flErr;
       if (!fl) { $('flOut').innerHTML = ''; return; }
       b.hidden = true;
@@ -172,7 +155,7 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
       if (covState === 'error') { msg.textContent = L('Utafutaji haupatikani kwa sasa. Tumia viungo vilivyo chini.', 'Search is not available right now. Use the links below.'); out.innerHTML = ''; return; }
       if (!cov) { msg.textContent = ''; out.innerHTML = ''; return; }
       if (!cov.count) { msg.textContent = L('Hatukupata habari zilizochapishwa kuhusu hili. Hilo pia ni taarifa: hakuna aliyechapisha kitu kinachounga mkono dai hili.', 'We found no published coverage of this. That is a finding too: nobody has published anything backing it.'); out.innerHTML = ''; return; }
-      msg.textContent = L(`Habari ${cov.count} kutoka vyombo ${cov.outlets}, kwa maneno: "${cov.query}"`, `${cov.count} reports from ${cov.outlets} outlets, for: "${cov.query}"`);
+      msg.textContent = L(`Vyanzo ${cov.count} kutoka vyombo ${cov.outlets}`, `${cov.count} sources from ${cov.outlets} outlets`);
       out.innerHTML = cov.results.map((r: any) => { const t = TIER[r.tier] || TIER.other; return `<div class="src-row">
         <a href="${esc(r.url)}" target="_blank" rel="noopener nofollow" style="font-weight:600;flex:1 1 320px">${esc(r.title)}</a>
         <span class="mono" style="font-size:12px;color:var(--muted-2)">${esc(r.outlet)}${r.date ? ' / ' + esc(r.date) : ''} / ${esc(L(t[0], t[1]).toUpperCase())}</span></div>`; }).join('');
@@ -187,7 +170,7 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
       renderCoverage();
     }
 
-    $('run').addEventListener('click', () => {
+    const runCheck = () => {
       const text = $('post').value.trim();
       if (!text) { $('post').focus(); return; }
       const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((s: string) => s.trim()).filter((s: string) => s.length > 12);
@@ -201,13 +184,15 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
       }
       last = { list: [...found.values()].sort((a, b) => b.sc - a.sc).slice(0, 6), text };
       fl = null; flErr = ''; $('flRun').hidden = false; $('flRun').disabled = false;
-      renderMatches(); renderLookups(); renderFirstLook(); runCoverage(text);
+      renderMatches(); renderFirstLook(); runCoverage(text); $('youSaw').textContent = text;
       $('f-post').value = text.slice(0, 5000);
-      $('f-link').value = $('link').value.trim();
+      $('f-link').value = ($('link')?.value || '').trim();
       $('f-lang').value = isSw() ? 'sw' : 'en';
-      $('results').hidden = false;
+      $('results').hidden = false; const w = document.getElementById('resultsWrap'); if (w) w.hidden = false;
       $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    });
+    };
+    $('run').addEventListener('click', (e: Event) => { e.preventDefault(); runCheck(); });
+    $('searchForm')?.addEventListener('submit', (e: Event) => { e.preventDefault(); runCheck(); });
 
     $('flRun').addEventListener('click', async () => {
       const b = $('flRun');
@@ -230,6 +215,6 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
       renderFirstLook();
     });
 
-    document.addEventListener('langchange', () => { renderMatches(); renderLookups(); renderFirstLook(); renderCoverage(); });
+    document.addEventListener('langchange', () => { renderMatches(); renderFirstLook(); renderCoverage(); });
     renderFirstLook();
   </script>

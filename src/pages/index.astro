@@ -13,21 +13,54 @@ const short = (s) => (s.length > 180 ? s.slice(0, 177).trimEnd() + '...' : s);
 const countLine = (lang) => Object.entries(n).map(([s, k]) => `${k} ${(lang === 'sw' ? statuses[s].sw : s).toLowerCase()}`).join(', ') + '.';
 ---
 <Base>
-  <section class="dots" style="color: #fff; padding: 72px 0 128px">
-    <div class="wrap" style="display: flex; flex-direction: column; gap: 20px; max-width: 900px">
-      <span class="mono" style="font-size: 15px; text-transform: uppercase"><T sw="Hakikisha kabla ya kusambaza / Tanzania" en="Fact-check search / Tanzania" /></span>
-      <h1 style="margin: 0; font: 700 clamp(40px, 7vw, 84px)/0.98 var(--display); letter-spacing: -0.03em"><T sw="Unataka kuhakikisha?" en="Want to verify something?" /></h1>
-      <p style="margin: 0; font-size: 20px; max-width: 720px"><T sw="Bandika ulichoona au ulichosikia, iwe chapisho, ujumbe wa WhatsApp au kauli. Tunatafuta kwenye habari zilizochapishwa na kumbukumbu rasmi, na tunakupa muktadha unaoaminika ili uhakikishe ukweli wake." en="Paste a claim, a post or a WhatsApp forward. We search published news and official records, show claims we have already checked, and give you context you can trust." /></p>
+  <section class="dots" style="color: #fff; padding: 88px 0 96px">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 26px">
+      <span class="mono" style="font-size: 15px; text-transform: uppercase"><T sw="Hakikisha kwa kumbukumbu za umma / Tanzania" en="Verify against the public record / Tanzania" /></span>
+      <h1 style="margin: 0; font: 700 clamp(44px, 7vw, 96px)/0.98 var(--display); letter-spacing: -0.03em; max-width: 900px"><T sw="Hakikisha kwanza. Kisha shiriki ukweli." en="Verify first. Then share the record." /></h1>
+      <p style="margin: 0; font-size: 21px; max-width: 720px"><T sw="Bandika ulichoona au ulichosikia. Tunatafuta kwenye habari na kumbukumbu rasmi, na kukuonyesha kilicho kweli, pamoja na vyanzo." en="Paste what you saw or heard. We search the news and official records, and show you what holds up, with sources." /></p>
+      <form id="searchForm" style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px">
+        <label for="post" class="sr-only"><T sw="Bandika ulichoona au ulichosikia" en="Paste what you saw or heard" /></label>
+        <input id="post" class="search" type="search" placeholder="Bandika ulichoona au ulichosikia" data-ph-sw="Bandika ulichoona au ulichosikia" data-ph-en="Paste what you saw or heard" autocomplete="off" enterkeyhint="search" />
+        <button id="run" class="btn btn-lime" type="submit" style="min-height: 56px; border-width: 3px; border-radius: 14px"><T sw="Hakikisha" en="Verify" /></button>
+      </form>
     </div>
   </section>
-  <div class="paper" style="padding: 0 0 72px">
-    <div class="wrap" style="max-width: 900px; margin-top: -92px"><Checker /></div>
+
+  <div class="paper" id="resultsWrap" hidden style="padding: 48px 0 24px">
+    <div class="wrap" style="max-width: 900px"><Checker bare /></div>
   </div>
+
+  {featured && (
+    <section class="paper" style="padding: 80px 0">
+      <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+        <div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+          <span class="mono" style="font-size: 14px; color: var(--blue)"><T sw="UHAKIKI MAALUM" en="FEATURED CHECK" /> / {featured.id}</span>
+          <h2 style="margin: 0; font: 700 clamp(30px, 4vw, 44px)/1.05 var(--display)"><T sw={`Madai ${claims.length} yamesajiliwa. Hili ni mojawapo.`} en={`${claims.length} claims logged. Here is one of them.`} /></h2>
+          <p style="margin: 0; font-size: 18px; color: var(--muted)"><T sw={countLine('sw')} en={countLine('en')} /></p>
+        </div>
+        <div class="stack" style="flex: 1 1 460px; min-width: 0">
+          <div class="claim-card">
+            <span class="num">{parseInt(featured.id.replace(/\D/g, ''), 10)}</span>
+            <p class="label"><T sw="Dai" en="The claim" /></p>
+            <p style="margin: 0; font-size: 21px; line-height: 1.35"><T sw={featured.claimSw || featured.claim} en={featured.claim} /></p>
+          </div>
+          <div class="record-card">
+            <div class="record-head">
+              <span class="label" style="margin: 0"><T sw="Kumbukumbu zinaonyesha" en="The record" /></span>
+              <Status status={featured.status} />
+            </div>
+            <p style="margin: 0; font-size: 17px"><T sw={featured.recordSw || featured.record} en={featured.record} /></p>
+            <a href={`/claims/${featured.id.toLowerCase()}/`} style="display: inline-block; margin-top: 12px; font-weight: 600"><T sw="Fungua vyanzo" en="Open the sources" /></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
 
   <section id="claims" style="padding: 72px 0 96px">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 30px">
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px">
-        <h2 style="margin: 0; font: 700 40px var(--display)"><T sw="Tulichokwisha hakikisha" en="Already verified" /></h2>
+        <h2 style="margin: 0; font: 700 40px var(--display)"><T sw="Kilichokwisha kuhakikishwa" en="Already verified" /></h2>
         <div class="filters" role="group" aria-label="Filter">
           {filterList.map((f) => <button type="button" data-filter={f} aria-pressed={f === 'All' ? 'true' : 'false'}>{f === 'All' ? <T sw="Yote" en="All" /> : <T sw={statuses[f].sw} en={f} />}{f !== 'All' && ` (${n[f]})`}</button>)}
         </div>
