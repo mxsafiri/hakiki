@@ -1,5 +1,6 @@
 // AI "first look" for claims we have not checked yet.
-// Uses Gemini with Google Search grounding. Needs one env var in Netlify: GEMINI_API_KEY.
+// Uses Claude with web search when ANTHROPIC_API_KEY is set (preferred), else Gemini with
+// Google Search grounding when GEMINI_API_KEY is set. Set the key in Netlify, never in code.
 // Optional: GEMINI_MODEL to pin a model. Swapping to a paid provider later only touches this file.
 //
 // This never issues a verdict. It reports what the claim says, what published sources say,
@@ -52,15 +53,64 @@ async function ask(model, key, text) {
   return { ok: res.ok, status: res.status, data };
 }
 
+
+async function askClaude(key, text) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: PROMPT(text) }],
+      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3, user_location: { type: 'approximate', country: 'TZ', timezone: 'Africa/Dar_es_Salaam' } }],
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return { ok: false, status: res.status };
+  const blocks = data.content || [];
+  const out = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  const raw = [];
+  for (const b of blocks) {
+    if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const r of b.content) raw.push({ url: r.url, title: r.title });
+    if (b.type === 'text') for (const c of b.citations || []) if (c.url) raw.push({ url: c.url, title: c.title });
+  }
+  return { ok: true, model: data.model, out, raw, searched: blocks.some((b) => b.type === 'server_tool_use') };
+}
+
+function rankSources(raw) {
+  const seen = new Set(); const sources = [];
+  for (const r of raw) {
+    let host = ''; try { host = new URL(r.url).hostname.replace(/^www\./, ''); } catch { continue; }
+    if (seen.has(host)) continue; seen.add(host);
+    sources.push({ title: r.title || host, url: r.url, tier: tier(host) });
+  }
+  const order = { primary: 0, news: 1, other: 2 };
+  return sources.sort((a, b) => order[a.tier] - order[b.tier]).slice(0, 10);
+}
+
+const fail = (status) => json({ error: 'upstream', status, message: status === 429
+  ? 'The AI allowance is used up for now. See the published coverage above, or send it to reviewers.'
+  : status === 401 || status === 403 ? 'The AI key was refused. Check the key in Netlify.'
+  : 'The first look is not available right now.' }, 502);
+
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return json({ error: 'not_configured', message: 'The AI first look is not switched on yet.' }, 503);
+  if (!anthropicKey && !key) return json({ error: 'not_configured', message: 'The AI first look is not switched on yet.' }, 503);
 
   let text = '';
   try { text = String((await req.json()).text || '').trim(); } catch {}
   if (text.length < 15) return json({ error: 'too_short', message: 'Paste a little more of the post.' }, 400);
   text = text.slice(0, 3000);
+
+  if (anthropicKey) {
+    const r = await askClaude(anthropicKey, text);
+    if (!r.ok) return fail(r.status);
+    const parsed = parseJSON(r.out);
+    if (!parsed?.claims?.length) return json({ error: 'unreadable', message: 'The first look could not read this post. Try pasting just the claim.' }, 502);
+    return json({ label: 'First look, not a verdict', model: r.model, searched: r.searched, claims: parsed.claims.slice(0, 3), sources: rankSources(r.raw) });
+  }
 
   let last;
   for (const model of MODELS) {

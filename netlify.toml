@@ -6,7 +6,7 @@
 [functions]
   directory = "netlify/functions"
 
-# AI first look: add GEMINI_API_KEY in Netlify (Site configuration > Environment variables).
+# AI first look: add ANTHROPIC_API_KEY (preferred) or GEMINI_API_KEY in Netlify (Site configuration > Environment variables).
 # Without it the site works; the "Get a first look" button says it is not switched on.
 
 [build.environment]
