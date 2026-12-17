@@ -30,34 +30,7 @@ const countLine = (lang) => Object.entries(n).map(([s, k]) => `${k} ${(lang === 
     <div class="wrap" style="max-width: 900px"><Checker bare /></div>
   </div>
 
-  {featured && (
-    <section class="paper" style="padding: 80px 0">
-      <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
-        <div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
-          <span class="mono" style="font-size: 14px; color: var(--blue)"><T sw="UHAKIKI MAALUM" en="FEATURED CHECK" /> / {featured.id}</span>
-          <h2 style="margin: 0; font: 700 clamp(30px, 4vw, 44px)/1.05 var(--display)"><T sw={`Madai ${claims.length} yamesajiliwa. Hili ni mojawapo.`} en={`${claims.length} claims logged. Here is one of them.`} /></h2>
-          <p style="margin: 0; font-size: 18px; color: var(--muted)"><T sw={countLine('sw')} en={countLine('en')} /></p>
-        </div>
-        <div class="stack" style="flex: 1 1 460px; min-width: 0">
-          <div class="claim-card">
-            <span class="num">{parseInt(featured.id.replace(/\D/g, ''), 10)}</span>
-            <p class="label"><T sw="Dai" en="The claim" /></p>
-            <p style="margin: 0; font-size: 21px; line-height: 1.35"><T sw={featured.claimSw || featured.claim} en={featured.claim} /></p>
-          </div>
-          <div class="record-card">
-            <div class="record-head">
-              <span class="label" style="margin: 0"><T sw="Kumbukumbu zinaonyesha" en="The record" /></span>
-              <Status status={featured.status} />
-            </div>
-            <p style="margin: 0; font-size: 17px"><T sw={featured.recordSw || featured.record} en={featured.record} /></p>
-            <a href={`/claims/${featured.id.toLowerCase()}/`} style="display: inline-block; margin-top: 12px; font-weight: 600"><T sw="Fungua vyanzo" en="Open the sources" /></a>
-          </div>
-        </div>
-      </div>
-    </section>
-  )}
-
-  <section id="claims" style="padding: 72px 0 96px">
+  {claims.length > 0 && (<section id="claims" style="padding: 72px 0 96px">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 30px">
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px">
         <h2 style="margin: 0; font: 700 40px var(--display)"><T sw="Kilichokwisha kuhakikishwa" en="Already verified" /></h2>
@@ -80,13 +53,14 @@ const countLine = (lang) => Object.entries(n).map(([s, k]) => `${k} ${(lang === 
       </div>
       <p id="empty" hidden style="font-size: 18px; color: var(--muted)"><T sw="Hakuna dai linalolingana." en="No claims match." /> <a href="/check/"><T sw="Hakiki chapisho." en="Check a post." /></a></p>
     </div>
-  </section>
+  </section>)}
 
   <script>
     const q = { value: '' } as any;
     const cards = [...document.querySelectorAll<HTMLElement>('#grid .card')];
     const buttons = [...document.querySelectorAll<HTMLElement>('[data-filter]')];
-    const empty = document.getElementById('empty')!;
+    const empty = document.getElementById('empty');
+    if (!empty) { /* no checked claims yet */ }
     let filter = 'All';
     const apply = () => {
       const term = (q.value || '').trim().toLowerCase();
@@ -95,7 +69,7 @@ const countLine = (lang) => Object.entries(n).map(([s, k]) => `${k} ${(lang === 
         const ok = (filter === 'All' || c.dataset.status === filter) && (!term || (c.dataset.text || '').includes(term));
         c.hidden = !ok; if (ok) shown++;
       }
-      empty.hidden = shown > 0;
+      if (empty) empty.hidden = shown > 0;
     };
     buttons.forEach((b) => b.addEventListener('click', () => {
       filter = b.dataset.filter!;

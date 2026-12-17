@@ -32,7 +32,7 @@ const canonical = abs(Astro.url.pathname);
 </head>
 <body>
   <a class="sr-only" href="#main"><T sw="Ruka hadi maudhui" en="Skip to content" /></a>
-  {demoMode && <div class="mono" style="background: var(--lime); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 10px 5%; font-size: 13px; text-align: center"><T sw="MAJARIBIO: TATHMINI ZINAZOONEKANA HAPA NI RASIMU NA HAZIJAKAGULIWA" en="DEMO: RATINGS SHOWN HERE ARE DRAFTS AND HAVE NOT BEEN REVIEWED" /></div>}
+  {demoMode && <div class="mono" style="background: var(--lime); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 10px 5%; font-size: 13px; text-align: center"><T sw="MAJARIBIO: TATHMINI ZA AI ZINAWEZA KUKOSEA. SOMA VYANZO." en="DEMO: AI RATINGS CAN BE WRONG. READ THE SOURCES." /></div>}
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/">
@@ -40,7 +40,6 @@ const canonical = abs(Astro.url.pathname);
         {site.name}
       </a>
       <nav class="nav" aria-label="Main">
-        <a href="/#claims"><T sw="Yaliyohakikishwa" en="Verified" /></a>
         <a href="/method/"><T sw="Tunavyopima" en="How we rate" /></a>
         <a href="/method/#corrections"><T sw="Marekebisho" en="Corrections" /></a>
         <button type="button" id="langBtn" class="lang-btn"><span data-l="sw" aria-label="Switch to English">EN</span><span data-l="en" aria-label="Badili kwenda Kiswahili">SW</span></button>

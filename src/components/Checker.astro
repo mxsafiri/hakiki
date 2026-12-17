@@ -16,7 +16,7 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
 {!bare && (
   <form id="searchForm" class="box" action="/check/" onsubmit="return false" style="display: flex; flex-direction: column; gap: 16px">
     <label for="post" style="font: 700 22px var(--display)"><T sw="Ulichoona au ulichosikia" en="What you saw or heard" /></label>
-    <textarea id="post" rows="4" autofocus={autofocus} placeholder="Mfano: Bandari ya Dar es Salaam imeuzwa kwa DP World" data-ph-sw="Mfano: Je, ni kweli bandari imeuzwa?" data-ph-en="For example: Dar es Salaam port was sold to DP World" style={`${field}; border-radius: 14px; padding: 16px; line-height: 1.5; resize: vertical`}></textarea>
+    <textarea id="post" rows="4" autofocus={autofocus} placeholder="Bandika ulichoona au ulichosikia" data-ph-sw="Bandika ulichoona au ulichosikia" data-ph-en="Paste what you saw or heard" style={`${field}; border-radius: 14px; padding: 16px; line-height: 1.5; resize: vertical`}></textarea>
     <button id="run" class="btn btn-lime" type="submit" style="align-self: flex-start; border-width: 3px; min-height: 52px"><T sw="Hakikisha" en="Verify" /></button>
   </form>
 )}
