@@ -83,3 +83,16 @@ html:not([data-lang="en"]) [data-l="en"], html[data-lang="en"] [data-l="sw"] { d
 .lang-btn { min-height: 44px; min-width: 48px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font: 500 14px var(--mono); cursor: pointer; }
 
 [hidden] { display: none !important; }
+
+/* Phones: big type, full-width search, thumb-sized buttons */
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  .site-header .wrap { padding-top: 12px; padding-bottom: 12px; }
+  .nav { gap: 10px 14px; font-size: 15px; }
+  .nav a:not(.btn) { display: none; }
+  .dots h1 { font-size: 40px !important; }
+  .dots { padding-top: 40px !important; padding-bottom: 48px !important; }
+  #searchForm { flex-direction: column; }
+  #searchForm .search, #searchForm .btn { flex: none; width: 100%; max-width: none; min-height: 60px; font-size: 18px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}

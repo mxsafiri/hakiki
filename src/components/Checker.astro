@@ -56,6 +56,11 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
       <div class="grid" id="matches"></div>
     </section>
 
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 8px 0">
+      <p style="margin: 0; font: 700 24px var(--display)"><T sw="Umeona kitu kingine?" en="Seen something else?" /></p>
+      <button type="button" id="again" class="btn btn-dark" style="min-height: 56px; font-size: 18px; padding: 0 28px"><T sw="Hakikisha kitu kingine" en="Verify something else" /></button>
+    </div>
+
     <form id="reviewForm" name="claim-check" method="POST" data-netlify="true" netlify-honeypot="company" action="/check/?sent=1" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 15px; color: var(--muted)">
       <input type="hidden" name="form-name" value="claim-check" />
       <p hidden><label>Leave empty <input name="company" /></label></p>
@@ -86,6 +91,18 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
   @keyframes hk-shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
   @keyframes hk-pop { from { transform: scale(.92); opacity: 0 } to { transform: none; opacity: 1 } }
   @keyframes hk-in { from { transform: translateY(6px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .chip.on { background: var(--ink); color: #fff; }
+  @media (max-width: 640px) {
+    .checker .stack { padding: 20px 0 0; }
+    .checker .claim-card { transform: rotate(-1.5deg); padding: 22px 20px 48px; }
+    .checker .claim-card #youSaw { font-size: 18px !important; }
+    .checker .record-card { margin-left: 0; padding: 22px 18px; box-shadow: 6px 6px 0 var(--ink); }
+    .verdict { width: 100%; justify-content: center; font-size: 26px; padding: 14px; }
+    .checker .box { padding: 20px 16px; }
+    .chip { width: 100%; font-size: 16px; min-height: 52px; }
+    .share .btn { min-height: 52px; font-size: 17px; }
+    .src-row a { font-size: 17px; }
+  }
   @media (prefers-reduced-motion: reduce) { .scan span, .sk, .verdict, .factor { animation: none !important; } }
 </style>
 
@@ -179,6 +196,7 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
         ${ai.still_unclear ? `<p style="margin:0;border-top:2px dashed #C9CDD4;padding-top:12px"><strong>${L('Bado haijulikani:', 'Still unclear:')}</strong> ${esc(ai.still_unclear)}</p>` : ''}
         ${queries ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="mono" style="font-size:12px;color:var(--muted-2)">${L('IMETAFUTA:', 'SEARCHED:')}</span>${queries}</div>` : ''}
         <p class="mono" style="margin:0;font-size:11px;color:var(--muted-2)">${L('TATHMINI YA AI KUTOKANA NA VYANZO VILIVYOCHAPISHWA. INAWEZA KUKOSEA: SOMA VYANZO.', 'AI RATING FROM PUBLISHED SOURCES. IT CAN BE WRONG: READ THE SOURCES.')}</p>
+        ${shareHtml(v)}
       </div>`;
   }
 
@@ -216,6 +234,65 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
         <span class="card-more">${L('Soma kumbukumbu', 'Read the record')}</span>
       </a>`).join('');
   }
+
+
+  // ---- reactions and sharing
+  let counts: Record<string, number> = { new: 0, knew: 0, unsure: 0 };
+  let myReaction = '';
+  const REACT: [string, string, string][] = [['new', 'Sikujua hili!', "I didn't know that!"], ['knew', 'Nilijua tayari', 'I knew that'], ['unsure', 'Bado nina shaka', 'Still not sure']];
+  function shareUrl() { return location.origin + '/?q=' + encodeURIComponent(text); }
+  function shareText(v: any) {
+    const verdict = v ? L(v[0], v[1]) : '';
+    return L(`"${text}"\n${verdict}. ${ai?.headline || ''}\nHakiki:`, `"${text}"\n${verdict}. ${ai?.headline || ''}\nHakiki:`);
+  }
+  function reactHtml() {
+    const total = (counts.new || 0) + (counts.knew || 0) + (counts.unsure || 0);
+    return `<div class="react" style="border-top:2px dashed #C9CDD4;padding-top:14px">
+      <div style="font-weight:700;margin-bottom:10px">${L('Umejifunza kitu?', 'Did you learn something?')}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${REACT.map(([k, sw, en]) => `<button type="button" class="chip${myReaction === k ? ' on' : ''}" data-react="${k}" aria-pressed="${myReaction === k}">${esc(L(sw, en))}${counts[k] ? ` <strong>${counts[k]}</strong>` : ''}</button>`).join('')}</div>
+      ${total ? `<p style="margin:10px 0 0;color:var(--muted)">${counts.new ? L(`Watu ${counts.new} hawakujua hili kabla ya kuhakikisha.`, `${counts.new} people didn't know this before checking.`) : ''}</p>` : ''}
+    </div>`;
+  }
+  function shareHtml(v: any) {
+    const url = shareUrl(); const msg = shareText(v);
+    return `<div class="share" style="background:var(--blue);color:#fff;border:3px solid var(--ink);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px">
+      <div style="font:700 20px var(--display)">${L('Mtumie rafiki', 'Send it to a friend')}</div>
+      <label class="sr-only" for="shareLink">${L('Kiungo', 'Link')}</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="shareLink" readonly value="${esc(url)}" style="flex:1 1 200px;min-width:0;min-height:48px;border:2px solid var(--ink);border-radius:12px;padding:0 12px;font:500 15px var(--mono);color:var(--ink);background:#fff" />
+        <button type="button" class="btn btn-lime" data-share="copy">${L('Nakili kiungo', 'Copy link')}</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-lime" href="https://wa.me/?text=${encodeURIComponent(msg + ' ' + url)}" target="_blank" rel="noopener" style="flex:1 1 140px">WhatsApp</a>
+        <a class="btn btn-white" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(msg)}&url=${encodeURIComponent(url)}" target="_blank" rel="noopener" style="flex:1 1 100px">X</a>
+        <button type="button" class="btn btn-ghost" data-share="native" style="flex:1 1 140px">${L('Shiriki zaidi', 'More')}</button>
+      </div>
+    </div>`;
+  }
+  async function loadCounts() {
+    try { const r = await fetch('/api/react?q=' + encodeURIComponent(text)); if (r.ok) counts = await r.json(); } catch { /* counts stay empty */ }
+    try { myReaction = localStorage.getItem('hk-react-' + text) || ''; } catch { myReaction = ''; }
+    if (ai) renderAI();
+  }
+  $('aiOut').addEventListener('click', async (e: Event) => {
+    const t = e.target as HTMLElement;
+    const r = t.closest('[data-react]') as HTMLElement | null;
+    if (r && !myReaction) {
+      myReaction = r.dataset.react!; counts[myReaction] = (counts[myReaction] || 0) + 1; renderAI();
+      try { localStorage.setItem('hk-react-' + text, myReaction); } catch { /* fine */ }
+      try { const res = await fetch('/api/react', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text, kind: myReaction }) }); if (res.ok) { counts = await res.json(); renderAI(); } } catch { /* keep local count */ }
+      return;
+    }
+    const sh = t.closest('[data-share]') as HTMLElement | null;
+    if (!sh) return;
+    const v = VERDICT[ai?.verdict] || VERDICT.unproven;
+    if (sh.dataset.share === 'copy') {
+      try { await navigator.clipboard.writeText(shareUrl()); sh.textContent = L('Kimenakiliwa', 'Copied'); } catch { ($('shareLink') as HTMLInputElement).select(); }
+    } else if (sh.dataset.share === 'native') {
+      if ((navigator as any).share) { try { await (navigator as any).share({ title: 'Hakiki', text: shareText(v), url: shareUrl() }); } catch { /* cancelled */ } }
+      else { try { await navigator.clipboard.writeText(shareText(v) + ' ' + shareUrl()); sh.textContent = L('Ujumbe umenakiliwa', 'Message copied'); } catch { /* nothing */ } }
+    }
+  });
 
   const renderAll = () => { renderAI(); renderSources(); renderRelated(); renderMatches(); };
 
@@ -266,6 +343,8 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
     $('f-lang').value = isSw() ? 'sw' : 'en';
     $('reviewMsg').textContent = ''; (document.querySelector('#reviewForm button') as HTMLButtonElement).hidden = false;
     $('results').hidden = false; const w = document.getElementById('resultsWrap'); if (w) w.hidden = false;
+    counts = { new: 0, knew: 0, unsure: 0 }; myReaction = '';
+    try { history.replaceState(null, '', '/?q=' + encodeURIComponent(text)); } catch { /* fine */ }
     runAI(); runCoverage();
     $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
@@ -286,5 +365,12 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
     } catch { btn.disabled = false; msg.textContent = L('Haikutumwa. Kipengele hiki bado hakijawashwa.', 'Not sent. This is not switched on yet.'); }
   });
   document.addEventListener('langchange', () => { if (!$('results').hidden) renderAll(); });
-  if (new URLSearchParams(location.search).get('q')) runCheck(new URLSearchParams(location.search).get('q')!);
+  $('again').addEventListener('click', () => {
+    const inp = $('post'); inp.value = '';
+    try { history.replaceState(null, '', location.pathname); } catch { /* fine */ }
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    setTimeout(() => inp.focus(), 300);
+  });
+  const sharedQ = new URLSearchParams(location.search).get('q');
+  if (sharedQ) runCheck(sharedQ);
 </script>
