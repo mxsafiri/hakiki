@@ -17,6 +17,7 @@ How to search:
 - Run several different searches: the claim itself, its key names and numbers, official sources, counter-claims, and what people are saying on social media.
 - Search in Swahili and English. Prefer Tanzanian and East African sources.
 - Look on social media too, because much Tanzanian news breaks there: Instagram, YouTube, X, TikTok, Facebook and JamiiForums (for example "site:instagram.com", "site:youtube.com", "site:jamiiforums.com"). Social posts show what is being said and by whom; official accounts of institutions and public figures count as their own statements. A viral post alone does not prove a claim.
+- Official social media accounts of established news outlets count as those outlets' reporting (for example Mwananchi, Daily News, The Citizen, ITV, Azam TV, Clouds Media, EATV, Global Publishers, Millard Ayo on Instagram, YouTube or X). Official accounts of government bodies and institutions count as their statements. Check that an account is the real one before relying on it.
 
 How to rate (be decisive, but only as far as the evidence goes):
 - "true": a primary record (government, Parliament, courts, gazettes, registries, official company filings) or at least two independent established news outlets confirm it, and nothing credible contradicts it.
@@ -52,7 +53,21 @@ ${text}
 const PRIMARY = /\.go\.tz$|\.gov(\.[a-z]{2})?$|\.gv\.|parliament|bunge|judiciary|tanzlii|gazette|ikulu|brela|pura\.|tpa\.|pbpa\.|ewura\.|nbs\.go/i;
 const SOCIAL = /instagram\.com|youtube\.com|youtu\.be|tiktok\.com|(^|\.)x\.com|twitter\.com|facebook\.com|jamiiforums|threads\.net|whatsapp/i;
 const NEWS = /dailynews|habarileo|thecitizen|mwananchi|nation\.africa|theeastafrican|ippmedia|reuters|apnews|bbc\.|aljazeera|allafrica|bloomberg|ft\.com|africanews|voaswahili|dw\.com|jamhuri|raiamwema|mwanahalisi|thechanzo|nukta|pesacheck|africacheck/i;
-const tier = (host: string) => (PRIMARY.test(host) ? 'primary' : NEWS.test(host) ? 'news' : SOCIAL.test(host) ? 'social' : 'other');
+const tierHost = (host: string) => (PRIMARY.test(host) ? 'primary' : NEWS.test(host) ? 'news' : SOCIAL.test(host) ? 'social' : 'other');
+// Official accounts of outlets and institutions on social platforms rank with their owner.
+const NEWS_HANDLES = /^(mwananchi|mwananchi_official|mwananchinewspaper|dailynewstz|dailynewsdigital|habarileo|thecitizentz|thecitizentanzania|itvtanzania|itv_tanzania|azamtvtz|azamtv|azam_tv|cloudsmedia|clouds_fm|cloudsfm|eatv|eatvtz|globalpublishers|globaltvonline|millardayo|ayotv|bbcswahili|dwkiswahili|voaswahili|wasafimedia|wasafitv|jamhurimedia|thechanzo|nuktatz|mwanahalisionline)$/i;
+const PRIMARY_HANDLES = /^(ikulu_mawasiliano|ikulumawasiliano|ikulu|bunge_tanzania|bungetz|wizara|msemajimkuuwaserikali|tcra_tz|bot_tanzania|bankoftanzania|tra_tanzania|polisitanzania|necz|inec_tanzania|tanzaniagovernment)/i;
+function tier(host: string, url = '') {
+  const base = tierHost(host);
+  if (base !== 'social') return base;
+  let handle = '';
+  try { handle = new URL(url).pathname.split('/').filter(Boolean)[0] || ''; } catch { /* no handle */ }
+  handle = handle.replace(/^@/, '');
+  if (PRIMARY_HANDLES.test(handle)) return 'primary';
+  if (NEWS_HANDLES.test(handle)) return 'news';
+  return 'social';
+}
+
 const ORDER: Record<string, number> = { primary: 0, news: 1, social: 2, other: 3 };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -70,9 +85,11 @@ function rankSources(raw: { url: string; title?: string; domain?: string }[]) {
   for (const r of raw) {
     let host = (r.domain || '').toLowerCase();
     if (!host) { try { host = new URL(r.url).hostname.replace(/^www\./, ''); } catch { continue; } }
-    if (!r.url || seen.has(host)) continue;
-    seen.add(host);
-    out.push({ title: r.title || host, url: r.url, host, tier: tier(host) });
+    let key = host;
+    if (tierHost(host) === 'social') { try { key = host + '/' + (new URL(r.url).pathname.split('/').filter(Boolean)[0] || ''); } catch { /* keep host */ } }
+    if (!r.url || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ title: r.title || host, url: r.url, host, tier: tier(host, r.url) });
   }
   return out.sort((a, b) => ORDER[a.tier] - ORDER[b.tier])
     .slice(0, 14);

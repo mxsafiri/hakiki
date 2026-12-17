@@ -193,7 +193,7 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
     $('srcOut').innerHTML = busy ? '<div class="sk" style="width:80%"></div><div class="sk" style="width:60%;margin-top:10px"></div>'
       : all.length ? all.map((r) => { const t = TIER[r.tier] || TIER.other; return `<div class="src-row">
           <a href="${esc(r.url)}" target="_blank" rel="noopener nofollow" style="font-weight:600;flex:1 1 320px">${esc(r.title)}</a>
-          <span class="mono" style="font-size:12px;color:var(--muted-2)">${esc(r.outlet || '')}${r.date ? ' / ' + esc(fmtDate(r.date)) : ''} / ${esc(L(t[0], t[1]).toUpperCase())}</span></div>`; }).join('')
+          <span class="mono" style="font-size:12px;color:var(--muted-2)">${esc(r.outlet || '')}${r.date ? ' / ' + esc(fmtDate(r.date)) : ''}${r.views != null ? ' / ' + esc(Number(r.views).toLocaleString(isSw() ? 'sw-TZ' : 'en-GB')) + L(' WATAZAMAJI', ' VIEWS') : ''} / ${esc(L(t[0], t[1]).toUpperCase())}</span></div>`; }).join('')
       : `<p style="margin:0">${L('Hakuna kilichochapishwa kilichopatikana. Hilo pia ni taarifa.', 'Nothing published was found. That is a finding too.')}</p>`;
   }
 

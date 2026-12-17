@@ -6,7 +6,8 @@
 [functions]
   directory = "netlify/functions"
 
-# AI first look: add ANTHROPIC_API_KEY (preferred) or GEMINI_API_KEY in Netlify (Site configuration > Environment variables).
+# AI rating: add ANTHROPIC_API_KEY (preferred) or GEMINI_API_KEY in Netlify (Site configuration > Environment variables).
+# YouTube results with view counts: add YOUTUBE_API_KEY (YouTube Data API v3, free quota).
 # Without it the site works; the "Get a first look" button says it is not switched on.
 
 [build.environment]

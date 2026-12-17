@@ -55,6 +55,29 @@ async function gdelt(q) {
   } catch { return []; }
 }
 
+// YouTube search with view counts. Optional: needs YOUTUBE_API_KEY (YouTube Data API v3, free quota).
+const NEWS_CHANNELS = /mwananchi|daily ?news|habari ?leo|the citizen|itv|azam|clouds|eatv|global|millard|ayo ?tv|bbc|dw |voa|wasafi|jamhuri|chanzo|nukta/i;
+async function youtube(q) {
+  const key = process.env.YOUTUBE_API_KEY;
+  if (!key) return [];
+  const body = await get(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&regionCode=TZ&relevanceLanguage=sw&q=${encodeURIComponent(q)}&key=${key}`, 5000);
+  let items = [];
+  try { items = JSON.parse(body).items || []; } catch { return []; }
+  const ids = items.map((i) => i.id?.videoId).filter(Boolean);
+  const views = {};
+  if (ids.length) {
+    try {
+      const st = JSON.parse(await get(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${ids.join(',')}&key=${key}`, 5000));
+      for (const v of st.items || []) views[v.id] = Number(v.statistics?.viewCount || 0);
+    } catch { /* views stay empty */ }
+  }
+  return items.filter((i) => i.id?.videoId).map((i) => ({
+    title: decode(i.snippet.title), outlet: decode(i.snippet.channelTitle), host: 'youtube.com',
+    url: `https://www.youtube.com/watch?v=${i.id.videoId}`, date: (i.snippet.publishedAt || '').slice(0, 10),
+    views: views[i.id.videoId] ?? null, channelNews: NEWS_CHANNELS.test(i.snippet.channelTitle || ''),
+  }));
+}
+
 export default async (req) => {
   const url = new URL(req.url);
   const words = (url.searchParams.get('q') || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 6);
@@ -65,9 +88,9 @@ export default async (req) => {
   let results = [], used = '';
   for (const w of attempts) {
     const q = w.join(' ');
-    const [sw, en, gd] = await Promise.all([googleNews(q, 'sw'), googleNews(q, 'en'), gdelt(q)]);
+    const [sw, en, gd, yt] = await Promise.all([googleNews(q, 'sw'), googleNews(q, 'en'), gdelt(q), youtube(q)]);
     const seen = new Set();
-    results = [...sw, ...en, ...gd].filter((r) => {
+    results = [...sw, ...en, ...gd, ...yt].filter((r) => {
       const k = (r.title || '').toLowerCase().replace(/\W+/g, ' ').trim().slice(0, 80);
       if (!k || seen.has(k)) return false;
       seen.add(k); return true;
@@ -76,9 +99,9 @@ export default async (req) => {
     if (results.length >= 3) break;
   }
 
-  for (const r of results) r.tier = tier(r.host || r.outlet || '');
+  for (const r of results) r.tier = r.channelNews ? 'news' : tier(r.host || r.outlet || '');
   results.sort((a, b) => ORDER[a.tier] - ORDER[b.tier] || (b.date || '').localeCompare(a.date || ''));
-  const outlets = new Set(results.map((r) => r.host || r.outlet)).size;
+  const outlets = new Set(results.map((r) => r.outlet || r.host)).size;
   return json({ query: used, count: results.length, outlets, results: results.slice(0, 15) });
 };
 
