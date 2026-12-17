@@ -1,1 +1,128 @@
-[]
+[
+  {
+    "id": "C01",
+    "sector": "Energy",
+    "claim": "Bulk fuel procurement was abolished and handed to one private firm.",
+    "status": "Partly true",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "From May to July 2026, TPDC imported fuel through Vitol under emergency powers, and the opposition has questioned the cost. That part of the claim holds. But the bulk system was not abolished: PBPA opened bids on 26 Nov 2026 for January 2027 supply, and nine bidders won lots.",
+    "openQuestion": "The emergency contract's terms and volumes, and whether bulk procurement is restored beyond one month.",
+    "registry": "PBPA, TPDC, EWURA",
+    "sources": [
+      {
+        "title": "PBPA tender results, January 2027",
+        "url": "https://www.pbpa.go.tz/uploads/documents/en-1795780668-TENDER%20RESULTS%20SUMMARY%20JANUARY%202027.pdf",
+        "kind": "Primary"
+      },
+      {
+        "title": "PBPA opens bulk procurement tender",
+        "url": "https://www.pbpa.go.tz/index.php/news/pbpa-opens-tender-for-bulk-petroleum-procurement",
+        "kind": "Primary"
+      },
+      {
+        "title": "Daily News: TPDC to oversee fuel imports",
+        "url": "https://dailynews.co.tz/tanzania-tasks-tpdc-to-oversee-fuel-imports-as-efforts-stabilize-market-prices/",
+        "kind": "Press"
+      },
+      {
+        "title": "The Citizen: government defends fuel deal",
+        "url": "https://thecitizen.co.tz/tanzania/news/national/government-defends-swiss-fuel-deal-as-opposition-claims-it-cost-tanzanians-sh2-16-trillion-in-losses-5519074",
+        "kind": "Press"
+      }
+    ],
+    "reviewedOn": "",
+    "claimSw": "Ununuzi wa mafuta kwa pamoja ulifutwa na kukabidhiwa kampuni moja binafsi.",
+    "recordSw": "Kati ya Mei na Julai 2026, TPDC iliagiza mafuta kupitia Vitol kwa mamlaka ya dharura, na upinzani umehoji gharama yake. Sehemu hiyo ya dai ni kweli. Lakini mfumo wa ununuzi wa pamoja haukufutwa: PBPA ilifungua zabuni tarehe 26 Nov 2026 kwa usambazaji wa Januari 2027, na wazabuni tisa walishinda.",
+    "openQuestionSw": "Masharti na kiasi cha mkataba wa dharura, na kama ununuzi wa pamoja umerejeshwa zaidi ya mwezi mmoja."
+  },
+  {
+    "id": "C02",
+    "sector": "Energy",
+    "claim": "40% of Tanzania's LNG shares are privately held.",
+    "status": "Unproven",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "The Host Government Agreement was still unsigned in October 2026. Partners are Equinor, Shell, ExxonMobil, Pavilion, Medco and TPDC. An unsigned agreement does not by itself disprove the shareholding claim, and the equity split has not been published.",
+    "openQuestion": "The equity split by block and TPDC's carried interest. Which entity the speaker means.",
+    "registry": "PURA, TPDC",
+    "sources": [
+      {
+        "title": "IntelliNews: Tanzania nears LNG agreement",
+        "url": "https://www.intellinews.com/tanzania-nears-agreement-on-42bn-lng-project-after-years-of-delays-475624/",
+        "kind": "Press"
+      },
+      {
+        "title": "Equinor in Tanzania",
+        "url": "https://www.equinor.com/where-we-are/tanzania",
+        "kind": "Company"
+      }
+    ],
+    "reviewedOn": "",
+    "claimSw": "Asilimia 40 ya hisa za LNG za Tanzania zinamilikiwa na watu binafsi.",
+    "recordSw": "Mkataba wa Serikali Mwenyeji (HGA) ulikuwa bado haujasainiwa Oktoba 2026. Washirika ni Equinor, Shell, ExxonMobil, Pavilion, Medco na TPDC. Mkataba ambao haujasainiwa hauthibitishi wala kupinga dai la umiliki, na mgawanyo wa hisa haujachapishwa.",
+    "openQuestionSw": "Mgawanyo wa hisa kwa kila kitalu na hisa za TPDC. Ni taasisi gani mzungumzaji anamaanisha."
+  },
+  {
+    "id": "C06",
+    "sector": "Mining",
+    "claim": "The law was changed to allow mining in wildlife reserves.",
+    "status": "Open",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "Government told Parliament on 26 Aug 2026 that exploration permits in protected areas are issued under set conditions.",
+    "openQuestion": "Which permits, in which reserves, issued to whom, under which legal provision.",
+    "registry": "Mining Commission, TAWA, TANAPA",
+    "sources": [
+      {
+        "title": "Daily News: permits in protected areas",
+        "url": "https://dailynews.co.tz/tanzanian-affirms-issuance-of-mining-permits-for-mineral-exploration-in-protected-areas/",
+        "kind": "Press"
+      }
+    ],
+    "reviewedOn": "",
+    "claimSw": "Sheria ilibadilishwa kuruhusu uchimbaji madini kwenye hifadhi za wanyamapori.",
+    "recordSw": "Serikali iliiambia Bunge tarehe 26 Ago 2026 kwamba leseni za utafiti wa madini kwenye maeneo ya hifadhi hutolewa kwa masharti maalum.",
+    "openQuestionSw": "Leseni zipi, kwenye hifadhi zipi, zilitolewa kwa nani, chini ya kifungu gani cha sheria."
+  },
+  {
+    "id": "C07",
+    "sector": "Ports",
+    "claim": "Dar es Salaam port was sold, and DP World invested nothing.",
+    "status": "Not supported",
+    "claimedBy": "Speaker in X video",
+    "where": "X",
+    "whereUrl": "",
+    "claimDate": "2026-12-15",
+    "record": "It is a 30-year concession with TPA, not a sale. PwC reports TZS 214bn invested in the first six months; US$123m of US$250m reported disbursed.",
+    "openQuestion": "Investment figures are largely company-reported. Seek TPA or auditor confirmation.",
+    "registry": "TPA, CAG",
+    "sources": [
+      {
+        "title": "DP World: 30-year concession",
+        "url": "https://www.dpworld.com/en/news/dp-world-signs-30-year-concession-to-operate-multi-purpose-dar-es-salaam-port-in-tanzania",
+        "kind": "Company"
+      },
+      {
+        "title": "PwC Tanzania: logistics pre-budget note",
+        "url": "https://www.pwc.co.tz/assets/pdf/pre-budget-newsletter-logistics-2026.pdf",
+        "kind": "Report"
+      },
+      {
+        "title": "Nation: Dar port first-quarter performance",
+        "url": "https://www.nation.africa/tanzania/business/dar-port-set-to-surpass-30million-tonne-goal-after-strong-first-quarter-performance-5434836",
+        "kind": "Press"
+      }
+    ],
+    "reviewedOn": "",
+    "claimSw": "Bandari ya Dar es Salaam iliuzwa, na DP World haikuwekeza chochote.",
+    "recordSw": "Ni ukodishaji wa miaka 30 na TPA, si mauzo. PwC inaripoti TZS bilioni 214 ziliwekezwa katika miezi sita ya kwanza; dola milioni 123 kati ya milioni 250 zimeripotiwa kutolewa.",
+    "openQuestionSw": "Takwimu za uwekezaji zimeripotiwa zaidi na kampuni yenyewe. Tunatafuta uthibitisho wa TPA au mkaguzi."
+  }
+]
