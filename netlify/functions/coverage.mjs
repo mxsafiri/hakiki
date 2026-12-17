@@ -4,8 +4,9 @@
 
 const PRIMARY = /\.go\.tz$|\.gov(\.[a-z]{2})?$|parliament|bunge|judiciary|tanzlii|ikulu|maelezo|ewura|pbpa|brela|pura|tpa\.|nbs\.go/i;
 const NEWS = /dailynews|habarileo|thecitizen|mwananchi|nation\.africa|theeastafrican|ippmedia|reuters|apnews|bbc|aljazeera|allafrica|bloomberg|ft\.com|africanews|voaswahili|dw\.com|millardayo|jamhuri|raiamwema|mwanahalisi|thechanzo|nukta|pesacheck|africacheck/i;
-const tier = (host) => (PRIMARY.test(host) ? 'primary' : NEWS.test(host) ? 'news' : 'other');
-const ORDER = { primary: 0, news: 1, other: 2 };
+const SOCIAL = /instagram|youtube|tiktok|twitter|facebook|jamiiforums/i;
+const tier = (host) => (PRIMARY.test(host) ? 'primary' : NEWS.test(host) ? 'news' : SOCIAL.test(host) ? 'social' : 'other');
+const ORDER = { primary: 0, news: 1, social: 2, other: 3 };
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=600' },

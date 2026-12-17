@@ -1,5 +1,6 @@
 ---
-// The paste-and-check tool: matching against our checks, free coverage search, AI first look, review queue.
+// The fact-check search: AI rating first, then published sources, related searches and our own checks.
+// Sending to human reviewers is a small "by the way" link at the end.
 import T from './T.astro';
 import { claims, tone } from '../lib/claims.mjs';
 import { statuses } from '../config.mjs';
@@ -13,235 +14,274 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
 ---
 <div class="checker" style="display: flex; flex-direction: column; gap: 32px">
 {!bare && (
-<div class="box" style="display: flex; flex-direction: column; gap: 16px">
-        <label for="post" style="font: 700 22px var(--display)"><T sw="Ulichoona au ulichosikia" en="What you saw or heard" /></label>
-        <textarea id="post" rows="6" autofocus={autofocus} placeholder="Mfano: Bandari ya Dar es Salaam imeuzwa kwa DP World" data-ph-sw="Mfano: Bandari ya Dar es Salaam imeuzwa kwa DP World" data-ph-en="For example: Dar es Salaam port was sold to DP World" style={`${field}; border-radius: 14px; padding: 16px; line-height: 1.5; resize: vertical`}></textarea>
-        <label for="link" style="font-weight: 600"><T sw="Kiungo cha chapisho (si lazima)" en="Link to the post (optional)" /></label>
-        <input id="link" type="url" placeholder="https://x.com/..." style={`${field}; min-height: 52px; padding: 0 14px`} />
-        <button id="run" class="btn btn-lime" type="button" style="align-self: flex-start; border-width: 3px; min-height: 52px"><T sw="Hakikisha" en="Verify" /></button>
-      </div>
+  <form id="searchForm" class="box" action="/check/" onsubmit="return false" style="display: flex; flex-direction: column; gap: 16px">
+    <label for="post" style="font: 700 22px var(--display)"><T sw="Ulichoona au ulichosikia" en="What you saw or heard" /></label>
+    <textarea id="post" rows="4" autofocus={autofocus} placeholder="Mfano: Bandari ya Dar es Salaam imeuzwa kwa DP World" data-ph-sw="Mfano: Je, ni kweli bandari imeuzwa?" data-ph-en="For example: Dar es Salaam port was sold to DP World" style={`${field}; border-radius: 14px; padding: 16px; line-height: 1.5; resize: vertical`}></textarea>
+    <button id="run" class="btn btn-lime" type="submit" style="align-self: flex-start; border-width: 3px; min-height: 52px"><T sw="Hakikisha" en="Verify" /></button>
+  </form>
 )}
 
-      <div id="results" hidden style="display: flex; flex-direction: column; gap: 40px">
-        <div class="stack">
-          <div class="claim-card">
-            <p class="label"><T sw="Ulichoona" en="What you saw" /></p>
-            <p id="youSaw" style="margin: 0; font-size: 21px; line-height: 1.35"></p>
-          </div>
-          <section class="record-card" id="cov" style="display: flex; flex-direction: column; gap: 12px">
-            <div class="record-head" style="margin: 0">
-              <h2 class="label" style="margin: 0"><T sw="Kilichochapishwa" en="What's been published" /></h2>
-              <span class="mono" style="font-size: 12px; color: var(--muted-2)"><T sw="VYANZO, SI UAMUZI" en="SOURCES, NOT A VERDICT" /></span>
-            </div>
-            <p id="covMsg" style="margin: 0; font-weight: 600"></p>
-            <div id="covOut"></div>
-            <div id="fl" style="display: flex; flex-direction: column; gap: 12px; border-top: 2px dashed #C9CDD4; padding-top: 14px">
-              <button id="flRun" class="btn btn-white" type="button" style="align-self: flex-start"></button>
-              <p id="flMsg" hidden style="margin: 0; font-weight: 600"></p>
-              <div id="flOut" style="display: flex; flex-direction: column; gap: 14px"></div>
-            </div>
-            <form id="reviewForm" name="claim-check" method="POST" data-netlify="true" netlify-honeypot="company" action="/check/?sent=1" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
-              <input type="hidden" name="form-name" value="claim-check" />
-              <p hidden><label>Leave empty <input name="company" /></label></p>
-              <input type="hidden" name="post" id="f-post" />
-              <input type="hidden" name="link" id="f-link" />
-              <input type="hidden" name="language" id="f-lang" />
-              <button class="btn btn-lime" type="submit"><T sw="Tuma ili tuhakikishe" en="Send to verify" /></button>
-              <span id="reviewMsg" style="font-weight: 600"></span>
-            </form>
-          </section>
-        </div>
-
-        <section id="matchSec">
-          <h2 id="matchHead" style="margin: 0 0 20px; font: 700 32px var(--display)"></h2>
-          <div class="grid" id="matches"></div>
-        </section>
+  <div id="results" hidden style="display: flex; flex-direction: column; gap: 36px">
+    <div class="stack">
+      <div class="claim-card">
+        <p class="label"><T sw="Ulichoona" en="What you saw" /></p>
+        <p id="youSaw" style="margin: 0; font-size: 21px; line-height: 1.35"></p>
       </div>
 
-      <p id="sent" hidden class="box" style="margin: 0; font-size: 18px; font-weight: 600"><T sw="Asante. Limeingia kwenye foleni ya ukaguzi." en="Thanks. It is in the review queue." /></p>
+      <section class="record-card" id="ai" aria-live="polite" style="display: flex; flex-direction: column; gap: 18px">
+        <div id="aiLoading" class="ai-loading">
+          <div class="scan" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p id="aiStep" style="margin: 0; font-weight: 600"></p>
+          <div class="sk" style="width: 70%"></div><div class="sk" style="width: 92%"></div><div class="sk" style="width: 55%"></div>
+        </div>
+        <div id="aiOut" hidden></div>
+      </section>
+    </div>
+
+    <section id="srcSec" class="box" style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px">
+        <h2 style="margin: 0; font: 700 24px var(--display)"><T sw="Vyanzo" en="Sources" /></h2>
+        <span id="srcCount" class="mono" style="font-size: 12px; color: var(--muted-2)"></span>
+      </div>
+      <div id="srcOut"></div>
+    </section>
+
+    <section id="relSec" hidden>
+      <h2 style="margin: 0 0 14px; font: 700 24px var(--display)"><T sw="Endelea kuchunguza" en="Keep exploring" /></h2>
+      <div id="relOut" style="display: flex; flex-wrap: wrap; gap: 10px"></div>
+    </section>
+
+    <section id="matchSec" hidden>
+      <h2 id="matchHead" style="margin: 0 0 20px; font: 700 28px var(--display)"></h2>
+      <div class="grid" id="matches"></div>
+    </section>
+
+    <form id="reviewForm" name="claim-check" method="POST" data-netlify="true" netlify-honeypot="company" action="/check/?sent=1" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 15px; color: var(--muted)">
+      <input type="hidden" name="form-name" value="claim-check" />
+      <p hidden><label>Leave empty <input name="company" /></label></p>
+      <input type="hidden" name="post" id="f-post" />
+      <input type="hidden" name="language" id="f-lang" />
+      <span><T sw="Kwa njia, unataka wakaguzi wetu walihakikishe pia?" en="By the way, want our reviewers to check it too?" /></span>
+      <button type="submit" style="background: none; border: 0; padding: 0; font: 600 15px var(--sans); color: var(--blue); text-decoration: underline; cursor: pointer; min-height: 44px"><T sw="Tuma kwa wakaguzi" en="Send to reviewers" /></button>
+      <span id="reviewMsg" style="font-weight: 600; color: var(--ink)"></span>
+    </form>
+  </div>
 </div>
-  <script type="application/json" id="claims-data" set:html={JSON.stringify(index)}></script>
-  <script>
-    const claims = JSON.parse(document.getElementById('claims-data')!.textContent || '[]');
-    const $ = (id: string) => document.getElementById(id) as any;
-    const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]);
-    const isSw = () => document.documentElement.dataset.lang !== 'en';
-    const L = (sw: string, en: string) => (isSw() ? sw : en);
 
-    if (new URLSearchParams(location.search).has('sent')) $('sent').hidden = false;
+<style is:global>
+  .ai-loading { display: flex; flex-direction: column; gap: 12px; }
+  .scan { display: flex; gap: 8px; }
+  .scan span { width: 12px; height: 12px; border-radius: 50%; background: var(--blue); animation: hk-bounce 1s infinite ease-in-out; }
+  .scan span:nth-child(2) { animation-delay: .15s; background: var(--lime); border: 2px solid var(--ink); }
+  .scan span:nth-child(3) { animation-delay: .3s; background: var(--ink); }
+  .sk { height: 14px; border-radius: 7px; background: linear-gradient(90deg, #E9ECF1 0%, #F6F7F9 50%, #E9ECF1 100%); background-size: 200% 100%; animation: hk-shimmer 1.3s infinite linear; }
+  .verdict { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; border: 3px solid var(--ink); border-radius: 16px; padding: 10px 18px; font: 700 clamp(22px, 3vw, 30px) var(--display); box-shadow: 6px 6px 0 var(--ink); animation: hk-pop .35s ease-out; }
+  .factor { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); animation: hk-in .4s ease-out both; }
+  .factor:last-child { border-bottom: 0; }
+  .fx { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; font: 700 16px var(--display); }
+  .chip { min-height: 44px; border: 2px solid var(--ink); border-radius: 999px; padding: 0 16px; background: #fff; color: var(--ink); font: 500 15px var(--sans); cursor: pointer; text-align: left; }
+  .chip:hover { background: var(--lime); }
+  .qchip { display: inline-block; border: 1px dashed var(--muted-2); border-radius: 999px; padding: 4px 10px; font: 500 12px var(--mono); color: var(--muted-2); }
+  @keyframes hk-bounce { 0%, 80%, 100% { transform: scale(.6); opacity: .5 } 40% { transform: scale(1); opacity: 1 } }
+  @keyframes hk-shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+  @keyframes hk-pop { from { transform: scale(.92); opacity: 0 } to { transform: none; opacity: 1 } }
+  @keyframes hk-in { from { transform: translateY(6px); opacity: 0 } to { transform: none; opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .scan span, .sk, .verdict, .factor { animation: none !important; } }
+</style>
 
-    const STOP = new Set(('the a an and or but of to in on for with by at from is are was were be been it its this that these those as has have had not no yes they their them we our you your he she his her i me my so if than then there here who what which when where why how all any some more most very can will would should could just also into about over under after before up down out only own same such too now '
-      + 'na ya wa za la kwa ni katika kuwa hii hiyo huo hao wao sisi wewe yeye mimi lakini au pia kama sana tu bado hata hapa pale kwenye kutoka hadi juu chini huu hizi hayo yale ile kile kila sasa leo jana hivyo hivi nini nani gani lini wapi vipi kwamba ili bila tena yote wote zote kuna hakuna walio ambao ambayo ambalo').split(' '));
-    const stem = (w: string) => w.replace(/(ing|ed|es|s)$/, '');
-    const tokens = (s: string) => new Set(String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9%\s]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map(stem));
-    const idx = claims.map((c: any) => ({ ...c, t: [tokens(c.claim + ' ' + c.sector), tokens(c.claimSw + ' ' + c.sector)] }));
-    const score = (a: Set<string>, b: Set<string>) => { let hit = 0; for (const w of a) if (b.has(w)) hit++; return hit / Math.max(4, Math.min(a.size, b.size)); };
-    const keywords = (text: string) => {
-      const counts: Record<string, number> = {};
-      for (const w of String(text).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) if (w.length > 3 && !STOP.has(w)) counts[w] = (counts[w] || 0) + 1;
-      return Object.entries(counts).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 6).map(([w]) => w);
-    };
+<script type="application/json" id="claims-data" set:html={JSON.stringify(index)}></script>
+<script>
+  const claims = JSON.parse(document.getElementById('claims-data')!.textContent || '[]');
+  const $ = (id: string) => document.getElementById(id) as any;
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]);
+  const isSw = () => document.documentElement.dataset.lang !== 'en';
+  const L = (sw: string, en: string) => (isSw() ? sw : en);
 
-    let last: { list: any[]; text: string } | null = null;
-    let fl: any = null; let flErr = '';
+  // ---- matching against our own checks (free, in the browser)
+  const STOP = new Set(('the a an and or but of to in on for with by at from is are was were be been it its this that these those as has have had not no yes they their them we our you your he she his her i me my so if than then there here who what which when where why how all any some more most very can will would should could just also into about over under after before up down out only own same such too now '
+    + 'na ya wa za la kwa ni katika kuwa hii hiyo huo hao wao sisi wewe yeye mimi lakini au pia kama sana tu bado hata hapa pale kwenye kutoka hadi juu chini huu hizi hayo yale ile kile kila sasa leo jana hivyo hivi nini nani gani lini wapi vipi kwamba ili bila tena yote wote zote kuna hakuna walio ambao ambayo ambalo').split(' '));
+  const stem = (w: string) => w.replace(/(ing|ed|es|s)$/, '');
+  const tokens = (s: string) => new Set(String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9%\s]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map(stem));
+  const idx = claims.map((c: any) => ({ ...c, t: [tokens(c.claim + ' ' + c.sector), tokens(c.claimSw + ' ' + c.sector)] }));
+  const score = (a: Set<string>, b: Set<string>) => { let hit = 0; for (const w of a) if (b.has(w)) hit++; return hit / Math.max(4, Math.min(a.size, b.size)); };
+  const keywords = (text: string) => {
+    const counts: Record<string, number> = {};
+    for (const w of String(text).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) if (w.length > 2 && !STOP.has(w)) counts[w] = (counts[w] || 0) + 1;
+    return Object.entries(counts).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 5).map(([w]) => w);
+  };
 
-    function renderMatches() {
-      if (!last) return;
-      const { list } = last;
-      $('matchSec').hidden = !list.length;
-      $('matchHead').textContent = list.length
-        ? L(`Kilichokwisha kuhakikishwa (${list.length})`, `Already verified (${list.length})`)
-        : L('Hakuna dai katika chapisho hili tulilokwisha kulihakiki', 'Nothing in this post matches a claim we have checked');
-      $('matches').innerHTML = list.map(({ c }: any) => `
-        <a class="card" href="${c.url}">
-          <div class="card-top mono"><span>${esc(c.id)} / ${esc(c.sector)}</span>
-            <span class="pill" style="background:${c.bg};color:${c.fg}">${esc(L(c.statusSw, c.status))}</span></div>
-          <div class="card-claim">${esc(L(c.claimSw || c.claim, c.claim))}</div>
-          <div class="card-record">${esc(L(c.recordSw || c.record, c.record))}</div>
-          <span class="card-more">${L('Soma kumbukumbu', 'Read the record')}</span>
-        </a>`).join('');
+  // ---- state
+  let text = '';
+  let matches: any[] = [];
+  let ai: any = null; let aiErr = ''; let aiBusy = false;
+  let cov: any = null; let covBusy = false;
+  let stepTimer: any = 0; let step = 0;
+
+  const VERDICT: Record<string, [string, string, string, string, string]> = {
+    true: ['Kweli', 'True', '#D6F5DD', '#0E5A22', '\u2713'],
+    false: ['Si kweli', 'False', '#FFD9D9', '#8A1010', '\u2715'],
+    partly_true: ['Kweli kwa sehemu', 'Partly true', '#FFEBB0', '#5E4500', '\u00BD'],
+    unproven: ['Haijathibitishwa', 'Unproven', '#E4E6EA', '#2F343B', '?'],
+    not_a_claim: ['Muhtasari', 'Briefing', '#D9E5FF', '#0F3E99', 'i'],
+  };
+  const CONF: Record<string, [string, string]> = { high: ['uhakika wa juu', 'high confidence'], medium: ['uhakika wa wastani', 'medium confidence'], low: ['uhakika mdogo', 'low confidence'] };
+  const EFFECT: Record<string, [string, string, string]> = { supports: ['+', '#D6F5DD', '#0E5A22'], contradicts: ['\u2212', '#FFD9D9', '#8A1010'], neutral: ['\u2022', '#E4E6EA', '#2F343B'] };
+  const TIER: Record<string, [string, string]> = { primary: ['Kumbukumbu rasmi', 'Official record'], news: ['Habari', 'News'], social: ['Mitandao ya kijamii', 'Social media'], other: ['Nyingine', 'Other'] };
+  const STEPS: [string, string][] = [
+    ['Inasoma ulichobandika...', 'Reading what you pasted...'],
+    ['Inatafuta kwenye habari na kumbukumbu rasmi...', 'Searching news and official records...'],
+    ['Inaangalia Instagram, YouTube na mitandao mingine...', 'Checking Instagram, YouTube and social media...'],
+    ['Inalinganisha vyanzo...', 'Comparing sources...'],
+    ['Inapima ushahidi...', 'Weighing the evidence...'],
+    ['Inaandaa jibu...', 'Writing it up...'],
+  ];
+  const fmtDate = (d: string) => { try { return new Date(d + 'T00:00:00Z').toLocaleDateString(isSw() ? 'sw-TZ' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch { return d; } };
+
+  // ---- render
+  function renderAI() {
+    $('aiLoading').hidden = !aiBusy;
+    $('aiStep').textContent = L(...STEPS[Math.min(step, STEPS.length - 1)]);
+    const out = $('aiOut');
+    if (aiBusy) { out.hidden = true; return; }
+    out.hidden = false;
+    if (aiErr || !ai) {
+      out.innerHTML = `<p style="margin:0;font-weight:600">${esc(aiErr || L('AI haipatikani kwa sasa. Angalia vyanzo hapa chini.', 'The AI is not available right now. See the sources below.'))}</p>`;
+      return;
     }
+    const v = VERDICT[ai.verdict] || VERDICT.unproven; const c = CONF[ai.confidence] || CONF.low;
+    const factors = (ai.factors || []).map((f: any, i: number) => {
+      const e = EFFECT[f.effect] || EFFECT.neutral;
+      return `<div class="factor" style="animation-delay:${i * 80}ms"><span class="fx" style="background:${e[1]};color:${e[2]}" aria-hidden="true">${e[0]}</span>
+        <div><strong>${esc(f.factor)}</strong><div style="color:var(--muted)">${esc(f.detail)}</div></div></div>`;
+    }).join('');
+    const claimRows = (ai.claims || []).map((cl: any) => {
+      const cv = VERDICT[cl.verdict] || VERDICT.unproven;
+      return `<div style="border:2px solid var(--ink);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><strong>${esc(cl.claim)}</strong>
+        <span class="pill" style="background:${cv[2]};color:${cv[3]}">${esc(L(cv[0], cv[1]))}</span></div>
+        <span style="color:var(--muted)">${esc(cl.reason)}</span></div>`;
+    }).join('');
+    const points = (ai.key_points || []).map((p: string) => `<li style="margin:4px 0">${esc(p)}</li>`).join('');
+    const queries = (ai.queries || []).map((q: string) => `<span class="qchip">${esc(q)}</span>`).join(' ');
+    out.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+          <span class="label" style="margin:0">${L('Tathmini ya AI', 'AI rating')}</span>
+          <span class="mono" style="font-size:12px;color:var(--muted-2)">${esc(L(c[0], c[1]).toUpperCase())}</span>
+        </div>
+        <span class="verdict" style="background:${v[2]};color:${v[3]}"><span aria-hidden="true">${v[4]}</span>${esc(L(v[0], v[1]))}</span>
+        ${ai.headline ? `<p style="margin:0;font:700 22px/1.3 var(--display)">${esc(ai.headline)}</p>` : ''}
+        <p style="margin:0;font-size:17px;line-height:1.6">${esc(ai.briefing)}</p>
+        ${factors ? `<div><div class="mono" style="font-size:12px;color:var(--blue);margin-bottom:4px">${L('TATHMINI HII INATOKANA NA', 'WHAT THIS IS BASED ON')}</div>${factors}</div>` : ''}
+        ${claimRows ? `<div style="display:flex;flex-direction:column;gap:10px"><div class="mono" style="font-size:12px;color:var(--blue)">${L('KILA DAI', 'EACH CLAIM')}</div>${claimRows}</div>` : ''}
+        ${points ? `<div><div class="mono" style="font-size:12px;color:var(--blue)">${L('MAMBO MUHIMU', 'KEY FACTS')}</div><ul style="margin:6px 0 0;padding-left:20px">${points}</ul></div>` : ''}
+        ${ai.still_unclear ? `<p style="margin:0;border-top:2px dashed #C9CDD4;padding-top:12px"><strong>${L('Bado haijulikani:', 'Still unclear:')}</strong> ${esc(ai.still_unclear)}</p>` : ''}
+        ${queries ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="mono" style="font-size:12px;color:var(--muted-2)">${L('IMETAFUTA:', 'SEARCHED:')}</span>${queries}</div>` : ''}
+        <p class="mono" style="margin:0;font-size:11px;color:var(--muted-2)">${L('TATHMINI YA AI KUTOKANA NA VYANZO VILIVYOCHAPISHWA. INAWEZA KUKOSEA: SOMA VYANZO.', 'AI RATING FROM PUBLISHED SOURCES. IT CAN BE WRONG: READ THE SOURCES.')}</p>
+      </div>`;
+  }
 
-    function renderLookups_unused() {
-      if (!last) return;
-      const q = keywords(last.text).join(' ');
-      const g = (extra: string) => 'https://www.google.com/search?q=' + encodeURIComponent(`${q} ${extra}`.trim());
-      const links: [string, string][] = [
-        [L('Tovuti za serikali (.go.tz)', 'Government sites (.go.tz)'), g('site:go.tz')],
-        [L('Bunge', 'Parliament'), g('site:parliament.go.tz')],
-        [L('Habari', 'News'), 'https://news.google.com/search?q=' + encodeURIComponent(q)],
-        ['Daily News', g('site:dailynews.co.tz')],
-        ['The Citizen', g('site:thecitizen.co.tz')],
-        ['Mwananchi', g('site:mwananchi.co.tz')],
-        [L('Wahakiki wengine', 'Other fact-checkers'), g('fact check Tanzania')],
-      ];
-      $('lookups').innerHTML = links.map(([t, u]) => `<a class="btn btn-white" href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
-    }
+  function renderSources() {
+    const all: any[] = [];
+    const seen = new Set<string>();
+    for (const s of (ai?.sources || [])) { const k = s.host || s.url; if (!seen.has(k)) { seen.add(k); all.push({ title: s.title, url: s.url, outlet: s.host, tier: s.tier, date: '' }); } }
+    for (const r of (cov?.results || [])) { const k = (r.title || '').toLowerCase(); if (!seen.has(k)) { seen.add(k); all.push(r); } }
+    const order: Record<string, number> = { primary: 0, news: 1, social: 2, other: 3 };
+    all.sort((a, b) => order[a.tier] - order[b.tier] || String(b.date || '').localeCompare(String(a.date || '')));
+    const busy = (aiBusy || covBusy) && !all.length;
+    $('srcCount').textContent = all.length ? L(`${all.length} VYANZO / ${all.filter((x) => x.tier === 'primary').length} RASMI`, `${all.length} SOURCES / ${all.filter((x) => x.tier === 'primary').length} OFFICIAL`) : '';
+    $('srcOut').innerHTML = busy ? '<div class="sk" style="width:80%"></div><div class="sk" style="width:60%;margin-top:10px"></div>'
+      : all.length ? all.map((r) => { const t = TIER[r.tier] || TIER.other; return `<div class="src-row">
+          <a href="${esc(r.url)}" target="_blank" rel="noopener nofollow" style="font-weight:600;flex:1 1 320px">${esc(r.title)}</a>
+          <span class="mono" style="font-size:12px;color:var(--muted-2)">${esc(r.outlet || '')}${r.date ? ' / ' + esc(fmtDate(r.date)) : ''} / ${esc(L(t[0], t[1]).toUpperCase())}</span></div>`; }).join('')
+      : `<p style="margin:0">${L('Hakuna kilichochapishwa kilichopatikana. Hilo pia ni taarifa.', 'Nothing published was found. That is a finding too.')}</p>`;
+  }
 
-    const FIND: Record<string, [string, string, string, string]> = {
-      backed_by_record: ['Vyanzo vinaunga mkono', 'Sources back this', '#D6F5DD', '#0E5A22'],
-      contradicted_by_record: ['Vyanzo vinapinga', 'Sources contradict this', '#FFD9D9', '#8A1010'],
-      mixed: ['Vyanzo vinatofautiana', 'Sources disagree', '#FFEBB0', '#5E4500'],
-      nothing_found: ['Hakuna kilichochapishwa', 'Nothing published found', '#E4E6EA', '#2F343B'],
-    };
-    const TIER: Record<string, [string, string]> = { primary: ['Kumbukumbu rasmi', 'Primary record'], news: ['Habari', 'News'], other: ['Nyingine', 'Other'] };
+  function renderRelated() {
+    const rel: string[] = (ai?.related_questions || []).filter(Boolean);
+    $('relSec').hidden = !rel.length;
+    $('relOut').innerHTML = rel.map((q) => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+  }
 
-    function renderFirstLook() {
-      const b = $('flRun');
-      if (!fl) { if (!b.disabled) b.textContent = flErr ? L('Jaribu tena', 'Try again') : L('Uliza AI', 'Ask AI'); }
-      $('flMsg').hidden = !flErr; $('flMsg').textContent = flErr;
-      if (!fl) { $('flOut').innerHTML = ''; return; }
-      b.hidden = true;
-      const claimsHtml = (fl.claims || []).map((c: any) => {
-        const f = FIND[c.finding] || FIND.nothing_found; const t = TIER[c.strongest_source];
-        return `<div style="border:2px solid var(--ink);border-radius:16px;padding:18px 20px;background:#fff;display:flex;flex-direction:column;gap:10px">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
-            <strong style="font-size:17px">${esc(c.claim)}</strong>
-            <span class="pill" style="background:${f[2]};color:${f[3]}">${esc(L(f[0], f[1]))}</span></div>
-          <p style="margin:0">${esc(c.summary || '')}</p>
-          <span class="mono" style="font-size:12px;color:var(--muted-2)">${L('CHANZO CHENYE UZITO ZAIDI', 'STRONGEST SOURCE')}: ${esc((t ? L(t[0], t[1]) : L('Hakuna', 'None')).toUpperCase())}</span></div>`;
-      }).join('');
-      const src = (fl.sources || []).map((s: any) => { const t = TIER[s.tier] || TIER.other; return `<div class="src-row"><a href="${esc(s.url)}" target="_blank" rel="noopener nofollow" style="font-weight:600">${esc(s.title)}</a><span class="mono" style="font-size:12px;color:var(--muted-2)">${esc(L(t[0], t[1]).toUpperCase())}</span></div>`; }).join('');
-      $('flOut').innerHTML = claimsHtml
-        + (src ? `<div><h3 style="margin:8px 0 0;font:700 18px var(--display)">${L('Ilichosoma', 'What it read')}</h3>${src}</div>` : '')
-        + (fl.searched ? '' : `<p style="margin:0;font-weight:600">${L('Hakuna utafutaji wa moja kwa moja uliofanyika kwa jibu hili. Litumie kwa tahadhari zaidi.', 'No live search ran for this answer. Treat it with extra care.')}</p>`)
-        + `<p class="mono" style="margin:0;font-size:12px;color:var(--muted-2)">${L('IMETOLEWA NA AI. INAWEZA KUKOSEA. ITUME KWA WAKAGUZI KUPATA TATHMINI.', 'AI-GENERATED. CAN BE WRONG. SEND IT TO REVIEWERS FOR A RATING.')}</p>`;
-    }
+  function renderMatches() {
+    $('matchSec').hidden = !matches.length;
+    $('matchHead').textContent = L(`Kilichokwisha kuhakikishwa (${matches.length})`, `Already verified (${matches.length})`);
+    $('matches').innerHTML = matches.map(({ c }: any) => `
+      <a class="card" href="${c.url}">
+        <div class="card-top mono"><span>${esc(c.id)} / ${esc(c.sector)}</span>
+          <span class="pill" style="background:${c.bg};color:${c.fg}">${esc(L(c.statusSw, c.status))}</span></div>
+        <div class="card-claim">${esc(L(c.claimSw || c.claim, c.claim))}</div>
+        <div class="card-record">${esc(L(c.recordSw || c.record, c.record))}</div>
+        <span class="card-more">${L('Soma kumbukumbu', 'Read the record')}</span>
+      </a>`).join('');
+  }
 
+  const renderAll = () => { renderAI(); renderSources(); renderRelated(); renderMatches(); };
 
-    let cov: any = null; let covState = 'idle';
-    function renderCoverage() {
-      const msg = $('covMsg'), out = $('covOut');
-      if (covState === 'loading') { msg.textContent = L('Inatafuta habari zilizochapishwa...', 'Searching published coverage...'); out.innerHTML = ''; return; }
-      if (covState === 'error') { msg.textContent = L('Utafutaji haupatikani kwa sasa. Tumia viungo vilivyo chini.', 'Search is not available right now. Use the links below.'); out.innerHTML = ''; return; }
-      if (!cov) { msg.textContent = ''; out.innerHTML = ''; return; }
-      if (!cov.count) { msg.textContent = L('Hatukupata habari zilizochapishwa kuhusu hili. Hilo pia ni taarifa: hakuna aliyechapisha kitu kinachounga mkono dai hili.', 'We found no published coverage of this. That is a finding too: nobody has published anything backing it.'); out.innerHTML = ''; return; }
-      // Free digest: counts, official share, date range and the top headlines. No AI.
-      const rs = cov.results; const official = rs.filter((r: any) => r.tier === 'primary').length;
-      const dates = rs.map((r: any) => r.date).filter(Boolean).sort();
-      const fmt = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString(isSw() ? 'sw-TZ' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-      const newest = rs.find((r: any) => r.date === dates[dates.length - 1]);
-      const top = rs.slice(0, 3).map((r: any) => `<li style="margin:4px 0">${esc(r.title)} <span class="mono" style="font-size:12px;color:var(--muted-2)">(${esc(r.outlet)})</span></li>`).join('');
-      const lines = [
-        L(`Vyanzo ${cov.count} kutoka vyombo ${cov.outlets} vimeandika kuhusu hili.`, `${cov.count} sources from ${cov.outlets} outlets have covered this.`),
-        official ? L(`${official} kati yake ni kumbukumbu rasmi.`, `${official} of them are official records.`) : L('Hakuna kumbukumbu rasmi kati yake.', 'None of them are official records.'),
-        dates.length ? L(`Habari ya karibuni zaidi: ${fmt(dates[dates.length - 1])}${newest ? ', ' + esc(newest.outlet) : ''}.`, `Most recent: ${fmt(dates[dates.length - 1])}${newest ? ', ' + esc(newest.outlet) : ''}.`) : '',
-        dates.length > 1 && dates[0] !== dates[dates.length - 1] ? L(`Habari zinaanzia ${fmt(dates[0])}.`, `Coverage goes back to ${fmt(dates[0])}.`) : '',
-      ].filter(Boolean).join(' ');
-      msg.innerHTML = `<span style="display:block;font-weight:600;margin-bottom:8px">${L('Muhtasari', 'Summary')}</span><span style="display:block;font-weight:400">${lines}</span>`
-        + `<span style="display:block;font-weight:600;margin-top:10px">${L('Vichwa vikuu', 'Top headlines')}</span><ul style="margin:4px 0 0;padding-left:20px;font-weight:400">${top}</ul>`
-        + `<span style="display:block;font-weight:600;margin-top:14px">${L('Vyanzo vyote', 'All sources')}</span>`;
-      out.innerHTML = cov.results.map((r: any) => { const t = TIER[r.tier] || TIER.other; return `<div class="src-row">
-        <a href="${esc(r.url)}" target="_blank" rel="noopener nofollow" style="font-weight:600;flex:1 1 320px">${esc(r.title)}</a>
-        <span class="mono" style="font-size:12px;color:var(--muted-2)">${esc(r.outlet)}${r.date ? ' / ' + esc(r.date) : ''} / ${esc(L(t[0], t[1]).toUpperCase())}</span></div>`; }).join('');
-    }
-    async function runCoverage(text: string) {
-      cov = null; covState = 'loading'; renderCoverage();
-      try {
-        const r = await fetch('/api/coverage?q=' + encodeURIComponent(keywords(text).slice(0, 5).join(' ')));
-        if (!r.ok) throw new Error();
-        cov = await r.json(); covState = 'done';
-      } catch { covState = 'error'; }
-      renderCoverage();
-    }
-
-    const runCheck = () => {
-      const text = $('post').value.trim();
-      if (!text) { $('post').focus(); return; }
-      const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((s: string) => s.trim()).filter((s: string) => s.length > 12);
-      const found = new Map();
-      for (const s of sentences.length ? sentences : [text]) {
-        const st = tokens(s);
-        for (const c of idx) {
-          const sc = Math.max(score(st, c.t[0]), score(st, c.t[1]));
-          if (sc >= 0.34 && (!found.has(c.id) || found.get(c.id).sc < sc)) found.set(c.id, { c, sc, s });
-        }
+  // ---- run
+  async function runAI() {
+    aiBusy = true; ai = null; aiErr = ''; step = 0; renderAll();
+    clearInterval(stepTimer);
+    stepTimer = setInterval(() => { step++; if (step < STEPS.length) renderAI(); }, 2600);
+    try {
+      const r = await fetch('/api/first-look', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const sw: Record<string, string> = { not_configured: 'AI bado haijawashwa kwenye tovuti hii.', too_short: 'Andika maneno zaidi kidogo.', unreadable: 'AI haikuweza kusoma hili. Jaribu maneno machache.' };
+        throw new Error(isSw() ? (sw[d.error] || (d.status === 429 ? 'Kiwango cha AI kimekwisha kwa sasa.' : 'AI haipatikani kwa sasa.')) : (d.message || 'The AI is not available right now.'));
       }
-      last = { list: [...found.values()].sort((a, b) => b.sc - a.sc).slice(0, 6), text };
-      fl = null; flErr = ''; $('flRun').hidden = false; $('flRun').disabled = false;
-      renderMatches(); renderFirstLook(); runCoverage(text); $('youSaw').textContent = text;
-      $('f-post').value = text.slice(0, 5000);
-      $('f-link').value = ($('link')?.value || '').trim();
-      $('f-lang').value = isSw() ? 'sw' : 'en'; $('reviewMsg').textContent = ''; (document.querySelector('#reviewForm button') as HTMLButtonElement).hidden = false;
-      $('results').hidden = false; const w = document.getElementById('resultsWrap'); if (w) w.hidden = false;
-      $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    };
-    $('run').addEventListener('click', (e: Event) => { e.preventDefault(); runCheck(); });
-    $('reviewForm').addEventListener('submit', async (e: Event) => {
-      e.preventDefault();
-      const f = e.target as HTMLFormElement; const msg = $('reviewMsg'); const btn = f.querySelector('button') as HTMLButtonElement;
-      btn.disabled = true;
-      try {
-        const r = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(f) as any).toString() });
-        if (!r.ok) throw new Error(String(r.status));
-        btn.hidden = true; msg.textContent = L('Asante. Imetumwa kwa wakaguzi.', 'Thanks. Sent to reviewers.');
-      } catch {
-        btn.disabled = false; msg.textContent = L('Haikutumwa. Kipengele hiki bado hakijawashwa kwenye tovuti.', 'Not sent. This feature is not switched on for the site yet.');
+      ai = d;
+    } catch (e: any) { aiErr = e.message; }
+    clearInterval(stepTimer); aiBusy = false; renderAll();
+  }
+
+  async function runCoverage() {
+    covBusy = true; cov = null; renderSources();
+    try {
+      const r = await fetch('/api/coverage?q=' + encodeURIComponent(keywords(text).join(' ')));
+      if (r.ok) cov = await r.json();
+    } catch { /* sources from the AI still show */ }
+    covBusy = false; renderSources();
+  }
+
+  function runCheck(q?: string) {
+    if (q) $('post').value = q;
+    text = $('post').value.trim();
+    if (!text) { $('post').focus(); return; }
+    const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 12);
+    const found = new Map();
+    for (const s of sentences.length ? sentences : [text]) {
+      const st = tokens(s);
+      for (const c of idx) {
+        const sc = Math.max(score(st, c.t[0]), score(st, c.t[1]));
+        if (sc >= 0.34 && (!found.has(c.id) || found.get(c.id).sc < sc)) found.set(c.id, { c, sc });
       }
-    });
-    $('searchForm')?.addEventListener('submit', (e: Event) => { e.preventDefault(); runCheck(); });
+    }
+    matches = [...found.values()].sort((a, b) => b.sc - a.sc).slice(0, 6);
+    $('youSaw').textContent = text;
+    $('f-post').value = text.slice(0, 5000);
+    $('f-lang').value = isSw() ? 'sw' : 'en';
+    $('reviewMsg').textContent = ''; (document.querySelector('#reviewForm button') as HTMLButtonElement).hidden = false;
+    $('results').hidden = false; const w = document.getElementById('resultsWrap'); if (w) w.hidden = false;
+    runAI(); runCoverage();
+    $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
 
-    $('flRun').addEventListener('click', async () => {
-      const b = $('flRun');
-      b.disabled = true; b.textContent = L('Inatafuta vyanzo vilivyochapishwa...', 'Searching published sources...'); flErr = ''; $('flMsg').hidden = true;
-      try {
-        const r = await fetch('/api/first-look', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: $('post').value.trim() }) });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) {
-          const sw: Record<string, string> = {
-            not_configured: 'Mtazamo wa awali wa AI bado haujawashwa kwenye tovuti hii.',
-            too_short: 'Bandika maneno zaidi ya chapisho.',
-            unreadable: 'Mtazamo wa awali haukuweza kusoma chapisho hili. Jaribu kubandika dai lenyewe tu.',
-          };
-          const quota = d.status === 429 ? 'Kiwango cha bure cha AI kimekwisha kwa sasa. Angalia habari zilizochapishwa hapo juu, au litume kwa wakaguzi.' : '';
-          throw new Error(isSw() ? (sw[d.error] || quota || 'Mtazamo wa awali haupatikani kwa sasa.') : (d.message || 'The first look is not available right now.'));
-        }
-        fl = d;
-      } catch (e: any) { flErr = e.message; }
-      b.disabled = false;
-      renderFirstLook();
-    });
-
-    document.addEventListener('langchange', () => { renderMatches(); renderFirstLook(); renderCoverage(); });
-    renderFirstLook();
-  </script>
+  $('searchForm')?.addEventListener('submit', (e: Event) => { e.preventDefault(); runCheck(); });
+  $('relOut').addEventListener('click', (e: Event) => {
+    const b = (e.target as HTMLElement).closest('[data-q]') as HTMLElement | null;
+    if (b) { runCheck(b.dataset.q); document.getElementById('post')?.scrollIntoView({ block: 'center' }); }
+  });
+  $('reviewForm').addEventListener('submit', async (e: Event) => {
+    e.preventDefault();
+    const f = e.target as HTMLFormElement; const msg = $('reviewMsg'); const btn = f.querySelector('button') as HTMLButtonElement;
+    btn.disabled = true;
+    try {
+      const r = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(f) as any).toString() });
+      if (!r.ok) throw new Error();
+      btn.hidden = true; msg.textContent = L('Asante, imetumwa.', 'Thanks, sent.');
+    } catch { btn.disabled = false; msg.textContent = L('Haikutumwa. Kipengele hiki bado hakijawashwa.', 'Not sent. This is not switched on yet.'); }
+  });
+  document.addEventListener('langchange', () => { if (!$('results').hidden) renderAll(); });
+  if (new URLSearchParams(location.search).get('q')) runCheck(new URLSearchParams(location.search).get('q')!);
+</script>

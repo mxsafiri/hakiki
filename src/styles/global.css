@@ -81,3 +81,5 @@ img, svg { max-width: 100%; }
 /* Language switch: Swahili by default */
 html:not([data-lang="en"]) [data-l="en"], html[data-lang="en"] [data-l="sw"] { display: none !important; }
 .lang-btn { min-height: 44px; min-width: 48px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font: 500 14px var(--mono); cursor: pointer; }
+
+[hidden] { display: none !important; }
