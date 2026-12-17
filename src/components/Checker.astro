@@ -145,7 +145,8 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
     if (aiBusy) { out.hidden = true; return; }
     out.hidden = false;
     if (aiErr || !ai) {
-      out.innerHTML = `<p style="margin:0;font-weight:600">${esc(aiErr || L('AI haipatikani kwa sasa. Angalia vyanzo hapa chini.', 'The AI is not available right now. See the sources below.'))}</p>`;
+      const [head, tech] = String(aiErr || L('AI haipatikani kwa sasa. Angalia vyanzo hapa chini.', 'The AI is not available right now. See the sources below.')).split('\n');
+      out.innerHTML = `<p style="margin:0;font-weight:600">${esc(head)}</p>${tech ? `<p class="mono" style="margin:6px 0 0;font-size:12px;color:var(--muted-2);word-break:break-word">${esc(tech)}</p>` : ''}`;
       return;
     }
     const v = VERDICT[ai.verdict] || VERDICT.unproven; const c = CONF[ai.confidence] || CONF.low;
@@ -228,7 +229,9 @@ const field = 'border: 2px solid var(--ink); border-radius: 12px; font: 400 17px
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
         const sw: Record<string, string> = { not_configured: 'AI bado haijawashwa kwenye tovuti hii.', too_short: 'Andika maneno zaidi kidogo.', unreadable: 'AI haikuweza kusoma hili. Jaribu maneno machache.' };
-        throw new Error(isSw() ? (sw[d.error] || (d.status === 429 ? 'Kiwango cha AI kimekwisha kwa sasa.' : 'AI haipatikani kwa sasa.')) : (d.message || 'The AI is not available right now.'));
+        const swUp: [RegExp, string][] = [[/Web search/, 'Utafutaji wa mtandao haujawashwa kwenye akaunti ya Anthropic.'], [/credit/, 'Akaunti ya AI haina salio.'], [/model name/, 'Jina la modeli ya AI halikupatikana.'], [/refused/, 'Ufunguo wa AI umekataliwa. Angalia ufunguo kwenye Netlify.'], [/used up/, 'Kiwango cha AI kimekwisha kwa sasa.']];
+        const m = isSw() ? (sw[d.error] || (swUp.find(([re]) => re.test(d.message || '')) || [, 'AI haipatikani kwa sasa.'])[1]) : (d.message || 'The AI is not available right now.');
+        throw new Error(m + (d.detail || d.status ? `\n[${d.status || ''}] ${d.detail || ''}` : (r.status ? `\n[HTTP ${r.status}]` : '')));
       }
       ai = d;
     } catch (e: any) { aiErr = e.message; }

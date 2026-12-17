@@ -107,7 +107,7 @@ async function askClaude(key: string, text: string) {
     }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) return { ok: false as const, status: res.status };
+  if (!res.ok) return { ok: false as const, status: res.status, detail: String(data?.error?.message || data?.error?.type || '').slice(0, 300) };
   const blocks: any[] = data.content || [];
   const raw: { url: string; title?: string }[] = [];
   const queries: string[] = [];
@@ -121,7 +121,7 @@ async function askClaude(key: string, text: string) {
 
 async function askGemini(key: string, text: string) {
   const models = (Netlify.env.get('GEMINI_MODEL') || 'gemini-3.5-flash,gemini-3-flash-preview,gemini-2.5-flash').split(',').map((s) => s.trim());
-  let status = 500;
+  let status = 500; let detail = '';
   for (const model of models) {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
@@ -137,9 +137,10 @@ async function askGemini(key: string, text: string) {
       const queries: string[] = cand?.groundingMetadata?.webSearchQueries || [];
       return { ok: true as const, model, out, raw, queries };
     }
-    if (![400, 404].includes(res.status)) break;
+    if (![400, 404].includes(res.status)) { detail = String(data?.error?.message || '').slice(0, 300); break; }
+    detail = String(data?.error?.message || '').slice(0, 300);
   }
-  return { ok: false as const, status };
+  return { ok: false as const, status, detail };
 }
 
 export default async (req: Request) => {
@@ -153,10 +154,23 @@ export default async (req: Request) => {
   if (text.length < 3) return json({ error: 'too_short', message: 'Type a little more.' }, 400);
   text = text.slice(0, 3000);
 
-  const r = anthropicKey ? await askClaude(anthropicKey, text) : await askGemini(geminiKey!, text);
+  let r: any;
+  try {
+    r = anthropicKey ? await askClaude(anthropicKey, text) : await askGemini(geminiKey!, text);
+    // If Claude fails and a Gemini key exists, try Gemini before giving up.
+    if (!r.ok && anthropicKey && geminiKey) { const g = await askGemini(geminiKey, text); if (g.ok) r = g; }
+  } catch (e) {
+    return json({ error: 'upstream', status: 0, message: 'The AI could not be reached.', detail: String((e as Error)?.message || e).slice(0, 300) }, 502);
+  }
   if (!r.ok) {
-    const s = r.status;
-    return json({ error: 'upstream', status: s, message: s === 429 ? 'The AI allowance is used up for now.' : s === 401 || s === 403 ? 'The AI key was refused. Check the key in Netlify.' : 'The AI is not available right now.' }, 502);
+    const s = r.status; const d = String(r.detail || '');
+    const message = /web.?search/i.test(d) ? 'Web search is not enabled on the Anthropic account. Turn it on in the Anthropic Console settings.'
+      : /credit|balance|billing/i.test(d) ? 'The AI account has no credit left.'
+      : /model/i.test(d) && s === 404 ? 'The AI model name was not found.'
+      : s === 429 ? 'The AI allowance is used up for now.'
+      : s === 401 || s === 403 ? 'The AI key was refused. Check the key in Netlify.'
+      : 'The AI is not available right now.';
+    return json({ error: 'upstream', status: s, message, detail: d }, 502);
   }
   const parsed = parseJSON(r.out);
   if (!parsed?.briefing) return json({ error: 'unreadable', message: 'The AI could not read this. Try fewer words.' }, 502);
