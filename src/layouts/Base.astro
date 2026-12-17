@@ -3,7 +3,7 @@ import '../styles/global.css';
 import T from '../components/T.astro';
 import { site, abs, demoMode } from '../config.mjs';
 
-const { title, description = 'Madai yaliyohakikiwa dhidi ya kumbukumbu za umma, pamoja na vyanzo. Claims checked against the public record, with sources.', ogImage } = Astro.props;
+const { noFooter = false, title, description = 'Madai yaliyohakikiwa dhidi ya kumbukumbu za umma, pamoja na vyanzo. Claims checked against the public record, with sources.', ogImage } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
 const canonical = abs(Astro.url.pathname);
 ---
@@ -39,6 +39,7 @@ const canonical = abs(Astro.url.pathname);
         {site.name}
       </a>
       <nav class="nav" aria-label="Main">
+        <a href="/barabara/" class="nav-road"><T sw="Barabara" en="Roads" /> <span class="live-dot" aria-hidden="true"></span></a>
         <a href="/method/"><T sw="Tunavyopima" en="How we rate" /></a>
         <a href="/method/#corrections"><T sw="Marekebisho" en="Corrections" /></a>
         <button type="button" id="langBtn" class="lang-btn"><span data-l="sw" aria-label="Switch to English">EN</span><span data-l="en" aria-label="Badili kwenda Kiswahili">SW</span></button>
@@ -47,12 +48,12 @@ const canonical = abs(Astro.url.pathname);
     </div>
   </header>
   <main id="main"><slot /></main>
-  <footer class="site-footer">
+  {!noFooter && <footer class="site-footer">
     <div class="wrap">
       <span style="max-width: 560px"><T sw={`${site.name} haiegemei upande wowote. Tunapima madai, si watu. Ushahidi mpya ukibadilisha tathmini, tunaisasisha na kurekodi marekebisho. Imechapishwa na ${site.publisher}.`} en={`${site.name} is non-partisan. We rate claims, not people. If new evidence changes a rating, we update it and log the correction. Published by ${site.publisher}.`} /></span>
       <a class="mono" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
     </div>
-  </footer>
+  </footer>}
   <script is:inline>
     (function () {
       var root = document.documentElement;

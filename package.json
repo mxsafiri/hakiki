@@ -13,8 +13,10 @@
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
+    "@netlify/blobs": "^11.1.13",
     "@resvg/resvg-js": "^2.6.2",
     "astro": "^7.5.2",
+    "leaflet": "^1.9.4",
     "satori": "^0.66.1"
   }
 }

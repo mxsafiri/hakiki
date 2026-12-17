@@ -96,3 +96,12 @@ html:not([data-lang="en"]) [data-l="en"], html[data-lang="en"] [data-l="sw"] { d
   #searchForm .search, #searchForm .btn { flex: none; width: 100%; max-width: none; min-height: 60px; font-size: 18px; }
   .grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E5484D; margin-left: 4px; vertical-align: middle; box-shadow: 0 0 0 0 rgba(229,72,77,.6); animation: hk-live 1.6s infinite; }
+@keyframes hk-live { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.6) } 70% { box-shadow: 0 0 0 8px rgba(229,72,77,0) } 100% { box-shadow: 0 0 0 0 rgba(229,72,77,0) } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+@media (max-width: 640px) { .nav a.nav-road { display: inline-flex !important; align-items: center; font-weight: 600; } }
+
+.road-cta { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 2px solid #fff; border-radius: 999px; color: #fff !important; text-decoration: none; font-weight: 600; background: rgba(17,17,17,.18); }
+.road-cta:hover { background: rgba(17,17,17,.35); }
+@media (max-width: 640px) { .road-cta { width: 100%; justify-content: center; font-size: 15px; } }

@@ -1,0 +1,383 @@
+---
+import Base from '../layouts/Base.astro';
+import T from '../components/T.astro';
+---
+<Base noFooter title="Barabara: hali ya barabara Dar es Salaam" description="Ramani ya moja kwa moja ya mafuriko, foleni, ajali na barabara zilizofungwa Dar es Salaam, kutoka kwa watu walioko barabarani. Live map of floods, traffic, accidents and closed roads in Dar es Salaam.">
+  <div class="bb">
+    <div id="map" class="bb-map" role="application" aria-label="Ramani ya barabara / Road map"></div>
+
+    <div class="bb-top">
+      <p class="bb-warn"><T sw="Usipite kwenye maji yanayotiririka. Ripoti zinaweza kuwa zimepitwa na wakati. Dharura: 112" en="Never drive through moving water. Reports can be out of date. Emergency: 112" /></p>
+      <div class="bb-legend" aria-label="Legend">
+        <span><i style="background:#1B5FD9"></i><T sw="Mafuriko" en="Flood" /></span>
+        <span><i style="background:#E5484D"></i><T sw="Imefungwa" en="Closed" /></span>
+        <span><i style="background:#111"></i><T sw="Ajali" en="Accident" /></span>
+        <span><i style="background:#F5A524"></i><T sw="Foleni" en="Traffic" /></span>
+        <span><i style="background:#D7F26B;border:2px solid #111"></i><T sw="Inapitika" en="Passable" /></span>
+      </div>
+    </div>
+
+    <button type="button" id="locate" class="bb-fab bb-locate" aria-label="Nionyeshe nilipo / Show my location">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#1B5FD9"/><circle cx="12" cy="12" r="8" fill="none" stroke="#111" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="#111" stroke-width="2"/></svg>
+    </button>
+    <button type="button" id="reportBtn" class="bb-fab bb-report"><span aria-hidden="true">+</span> <T sw="Ripoti barabara" en="Report a road" /></button>
+
+    <!-- Bottom sheet: where are you going -->
+    <section id="sheet" class="bb-sheet" aria-label="Unaenda wapi">
+      <div class="bb-grip" aria-hidden="true"></div>
+      <form id="routeForm" onsubmit="return false" class="bb-route">
+        <label for="toInput" class="bb-h"><T sw="Unaenda wapi?" en="Where are you going?" /></label>
+        <div class="bb-field">
+          <span class="bb-dot from" aria-hidden="true"></span>
+          <input id="fromInput" autocomplete="off" placeholder="Mahali nilipo" data-ph-sw="Mahali nilipo" data-ph-en="My location" aria-label="Kutoka / From" />
+        </div>
+        <div class="bb-field">
+          <span class="bb-dot to" aria-hidden="true"></span>
+          <input id="toInput" autocomplete="off" placeholder="Mfano: Masaki" data-ph-sw="Mfano: Masaki" data-ph-en="For example: Masaki" aria-label="Kwenda / To" />
+        </div>
+        <ul id="suggest" class="bb-suggest" hidden></ul>
+        <div id="routes" class="bb-routes"></div>
+        <p id="sheetMsg" class="bb-msg"></p>
+        <div class="bb-row">
+          <a id="shareMap" class="btn btn-lime" target="_blank" rel="noopener"><T sw="Shiriki ramani WhatsApp" en="Share map on WhatsApp" /></a>
+          <span id="count" class="mono bb-count"></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- Report panel -->
+    <div id="reportPanel" class="bb-panel" hidden role="dialog" aria-modal="true" aria-labelledby="rpTitle">
+      <div class="bb-panel-in">
+        <div class="bb-row" style="justify-content: space-between">
+          <h2 id="rpTitle" class="bb-h" style="margin:0"><T sw="Barabara ikoje hapa?" en="What's the road like here?" /></h2>
+          <button type="button" id="rpClose" class="bb-x" aria-label="Funga / Close">&times;</button>
+        </div>
+        <p class="bb-small"><T sw="Pini iko katikati ya ramani. Sogeza ramani ili kuiweka mahali sahihi." en="The pin is at the centre of the map. Move the map to place it." /></p>
+        <div class="bb-types" role="radiogroup" aria-label="Aina / Type">
+          <button type="button" data-type="mafuriko" role="radio" aria-checked="false"><i style="background:#1B5FD9"></i><T sw="Mafuriko" en="Flooded" /></button>
+          <button type="button" data-type="imefungwa" role="radio" aria-checked="false"><i style="background:#E5484D"></i><T sw="Imefungwa" en="Closed" /></button>
+          <button type="button" data-type="ajali" role="radio" aria-checked="false"><i style="background:#111"></i><T sw="Ajali" en="Accident" /></button>
+          <button type="button" data-type="foleni" role="radio" aria-checked="false"><i style="background:#F5A524"></i><T sw="Foleni" en="Traffic" /></button>
+          <button type="button" data-type="inapitika" role="radio" aria-checked="false"><i style="background:#D7F26B;border:2px solid #111"></i><T sw="Inapitika" en="Passable" /></button>
+        </div>
+        <label for="rpNote" class="sr-only"><T sw="Maelezo" en="Note" /></label>
+        <input id="rpNote" maxlength="140" placeholder="Maelezo mafupi (si lazima)" data-ph-sw="Maelezo mafupi (si lazima)" data-ph-en="Short note (optional)" class="bb-input" />
+        <label class="bb-photo">
+          <input id="rpPhoto" type="file" accept="image/*" capture="environment" />
+          <span id="rpPhotoLabel"><T sw="Ongeza picha (si lazima)" en="Add a photo (optional)" /></span>
+        </label>
+        <button type="button" id="rpSend" class="btn btn-dark" style="width:100%;min-height:56px;font-size:18px" disabled><T sw="Tuma ripoti" en="Send report" /></button>
+        <p id="rpMsg" class="bb-msg"></p>
+      </div>
+    </div>
+    <div id="crosshair" class="bb-cross" hidden aria-hidden="true"></div>
+  </div>
+</Base>
+
+<style is:global>
+  .bb { position: relative; height: calc(100dvh - 82px); min-height: 520px; overflow: hidden; }
+  .bb-map { position: absolute; inset: 0; z-index: 1; background: #E9ECF1; }
+  .bb-top { position: absolute; top: 10px; left: 10px; right: 64px; z-index: 500; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .bb-warn { margin: 0; align-self: flex-start; max-width: 640px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; font: 600 13px var(--sans); pointer-events: auto; }
+  .bb-legend { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+  .bb-legend > span { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 10px; font: 500 12px var(--sans); }
+  .bb-legend i, .bb-types i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+  .bb-fab { position: absolute; z-index: 600; border: 3px solid var(--ink); cursor: pointer; box-shadow: 4px 4px 0 var(--ink); }
+  .bb-locate { right: 12px; bottom: calc(var(--sheet-h, 260px) + 84px); width: 52px; height: 52px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; }
+  .bb-report { right: 12px; bottom: calc(var(--sheet-h, 260px) + 16px); min-height: 56px; border-radius: 999px; padding: 0 22px; background: var(--lime); color: var(--ink); font: 700 17px var(--display); }
+  .bb-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 700; background: #fff; border-top: 3px solid var(--ink); border-radius: 22px 22px 0 0; padding: 8px 16px 16px; max-height: 46%; overflow: auto; box-shadow: 0 -6px 0 rgba(17,17,17,.08); }
+  @media (min-width: 900px) { .bb-sheet { left: 16px; right: auto; bottom: 16px; width: 400px; border: 3px solid var(--ink); border-radius: 22px; max-height: calc(100% - 140px); box-shadow: 8px 8px 0 var(--ink); } .bb-locate { bottom: 96px; } .bb-report { bottom: 24px; } }
+  .bb-grip { width: 44px; height: 5px; border-radius: 3px; background: #C9CDD4; margin: 4px auto 10px; }
+  .bb-h { display: block; font: 700 22px var(--display); margin: 0 0 10px; }
+  .bb-field { display: flex; align-items: center; gap: 10px; border: 2px solid var(--ink); border-radius: 14px; padding: 0 12px; margin-bottom: 8px; background: #fff; }
+  .bb-field input { flex: 1; min-width: 0; min-height: 52px; border: 0; outline: 0; font: 500 17px var(--sans); background: transparent; }
+  .bb-field:focus-within { box-shadow: 0 0 0 3px var(--lime); }
+  .bb-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .bb-dot.from { background: var(--blue); } .bb-dot.to { background: var(--ink); border-radius: 3px; }
+  .bb-suggest { list-style: none; margin: 0 0 8px; padding: 0; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; }
+  .bb-suggest button { width: 100%; text-align: left; min-height: 48px; border: 0; border-bottom: 1px solid var(--line); background: #fff; padding: 8px 12px; font: 500 15px var(--sans); cursor: pointer; }
+  .bb-suggest button:hover, .bb-suggest button:focus { background: var(--lime); }
+  .bb-suggest small { display: block; color: var(--muted-2); font-weight: 400; }
+  .bb-routes { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; }
+  .bb-routecard { text-align: left; border: 2px solid var(--ink); border-radius: 14px; padding: 10px 12px; background: #fff; cursor: pointer; font: 500 15px var(--sans); display: flex; flex-direction: column; gap: 4px; }
+  .bb-routecard[aria-pressed="true"] { box-shadow: 4px 4px 0 var(--ink); background: #F7FBE6; }
+  .bb-routecard strong { font: 700 17px var(--display); }
+  .bb-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .bb-chip { border-radius: 999px; padding: 2px 8px; font: 500 12px var(--mono); }
+  .bb-msg { margin: 6px 0 0; font: 600 14px var(--sans); min-height: 1em; }
+  .bb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+  .bb-count { font-size: 12px; color: var(--muted-2); }
+  .bb-small { margin: 0; color: var(--muted); font-size: 14px; }
+  .bb-panel { position: absolute; inset: 0; z-index: 800; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+  .bb-panel-in { pointer-events: auto; width: 100%; max-width: 520px; background: #fff; border: 3px solid var(--ink); border-radius: 22px 22px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: 75%; overflow: auto; }
+  @media (min-width: 900px) { .bb-panel { align-items: center; } .bb-panel-in { border-radius: 22px; box-shadow: 8px 8px 0 var(--ink); } }
+  .bb-x { width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; font-size: 24px; cursor: pointer; }
+  .bb-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .bb-types button { display: flex; align-items: center; gap: 10px; min-height: 52px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; font: 600 16px var(--sans); padding: 0 12px; cursor: pointer; }
+  .bb-types button[aria-checked="true"] { background: var(--ink); color: #fff; }
+  .bb-input { min-height: 52px; border: 2px solid var(--ink); border-radius: 14px; padding: 0 12px; font: 500 16px var(--sans); }
+  .bb-photo { display: flex; align-items: center; min-height: 52px; border: 2px dashed var(--ink); border-radius: 14px; padding: 0 12px; cursor: pointer; font: 600 15px var(--sans); }
+  .bb-photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .bb-cross { position: absolute; left: 50%; top: 50%; z-index: 650; width: 34px; height: 34px; margin: -34px 0 0 -17px; pointer-events: none; }
+  .bb-cross::before { content: ''; position: absolute; inset: 0; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--lime); border: 3px solid var(--ink); }
+  .hk-pin { border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #111; }
+  .hk-pin.ver { box-shadow: 0 0 0 3px #111, 0 0 0 6px #D7F26B; }
+  .hk-me { width: 18px; height: 18px; border-radius: 50%; background: var(--blue); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--blue), 0 0 0 10px rgba(27,95,217,.18); }
+  .leaflet-popup-content-wrapper { border: 2px solid var(--ink); border-radius: 14px; }
+  .leaflet-popup-content { margin: 12px 14px; font: 500 15px var(--sans); min-width: 210px; }
+  .pp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pp-actions button { min-height: 40px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; padding: 0 12px; font: 600 13px var(--sans); cursor: pointer; }
+  .pp-actions button.primary { background: var(--lime); }
+  .pp-actions button:disabled { opacity: .5; }
+  @media (max-width: 640px) { .bb { height: calc(100dvh - 70px); } .bb-legend > span { font-size: 11px; padding: 3px 8px; } .bb-warn { font-size: 12px; } }
+</style>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  const $ = (id: string) => document.getElementById(id) as any;
+  const isSw = () => document.documentElement.dataset.lang !== 'en';
+  const L2 = (sw: string, en: string) => (isSw() ? sw : en);
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]);
+
+  const TYPE: Record<string, { sw: string; en: string; color: string; bad: number }> = {
+    mafuriko: { sw: 'Mafuriko', en: 'Flooded', color: '#1B5FD9', bad: 3 },
+    imefungwa: { sw: 'Imefungwa', en: 'Closed', color: '#E5484D', bad: 3 },
+    ajali: { sw: 'Ajali', en: 'Accident', color: '#111111', bad: 2 },
+    foleni: { sw: 'Foleni', en: 'Traffic', color: '#F5A524', bad: 1 },
+    inapitika: { sw: 'Inapitika', en: 'Passable', color: '#D7F26B', bad: 0 },
+  };
+  const DAR: [number, number] = [-6.7924, 39.2083];
+  const BBOX = '38.85,-7.25,39.65,-6.45';
+
+  // ---- map
+  const map = L.map('map', { zoomControl: false, attributionControl: true }).setView(DAR, 12);
+  if (window.innerWidth >= 640) L.control.zoom({ position: 'topright' }).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19, subdomains: 'abcd',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  }).addTo(map);
+
+  const reportLayer = L.layerGroup().addTo(map);
+  const routeLayer = L.layerGroup().addTo(map);
+  let me: L.Marker | null = null;
+  let myPos: [number, number] | null = null;
+  let reports: any[] = [];
+
+  // Keep the floating buttons above the sheet.
+  const sheet = $('sheet');
+  const fitSheet = () => document.documentElement.style.setProperty('--sheet-h', (window.innerWidth >= 900 ? 0 : sheet.offsetHeight) + 'px');
+  new ResizeObserver(fitSheet).observe(sheet); fitSheet();
+
+  // ---- my location
+  function locate(center = true) {
+    if (!navigator.geolocation) { $('sheetMsg').textContent = L2('Simu hii haitoi mahali ulipo. Andika mahali unapoanzia.', 'This device cannot share location. Type where you are starting.'); return; }
+    navigator.geolocation.getCurrentPosition((p) => {
+      myPos = [p.coords.latitude, p.coords.longitude];
+      const icon = L.divIcon({ className: '', html: '<div class="hk-me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+      if (me) me.setLatLng(myPos); else me = L.marker(myPos, { icon, keyboard: false, title: 'Nilipo' }).addTo(map);
+      if (center) map.setView(myPos, 15);
+    }, () => { $('sheetMsg').textContent = L2('Hatukuweza kupata mahali ulipo. Andika mahali unapoanzia.', 'Could not get your location. Type where you are starting.'); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
+  $('locate').addEventListener('click', () => locate(true));
+  locate(true);
+
+  // ---- reports on the map
+  const ago = (min: number) => min < 1 ? L2('sasa hivi', 'just now') : min < 60 ? L2(`dakika ${min} zilizopita`, `${min} min ago`) : L2(`saa ${Math.floor(min / 60)} zilizopita`, `${Math.floor(min / 60)} h ago`);
+  function popupHtml(r: any) {
+    const t = TYPE[r.type];
+    const voted = localStorage.getItem('bb-v-' + r.id);
+    return `<div>
+      <strong style="font:700 18px var(--display)">${esc(L2(t.sw, t.en))}</strong>
+      ${r.verified ? `<span class="bb-chip" style="background:#D7F26B;border:1px solid #111;margin-left:6px">${L2('Imethibitishwa', 'Confirmed')}</span>` : ''}
+      <div style="color:var(--muted);font-size:13px;margin-top:2px">${esc(ago(r.ageMin))}${r.confirms ? ' / ' + L2(`watu ${r.confirms + 1} wamethibitisha`, `${r.confirms + 1} people confirm`) : ' / ' + L2('ripoti 1', '1 report')}</div>
+      ${r.note ? `<p style="margin:8px 0 0">${esc(r.note)}</p>` : ''}
+      ${r.hasPhoto ? `<img src="/api/reports/photo?id=${esc(r.id)}" alt="" loading="lazy" style="display:block;width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:8px;border:2px solid #111">` : ''}
+      <div class="pp-actions">
+        <button type="button" class="primary" data-vote="confirm" data-id="${esc(r.id)}" ${voted ? 'disabled' : ''}>${L2('Nimethibitisha', 'Confirm')}</button>
+        <button type="button" data-vote="gone" data-id="${esc(r.id)}" ${voted ? 'disabled' : ''}>${L2('Si kweli tena', 'Not anymore')}</button>
+        <button type="button" data-vote="flag" data-id="${esc(r.id)}" ${voted ? 'disabled' : ''} aria-label="${L2('Ripoti isiyofaa', 'Report as inappropriate')}">!</button>
+      </div></div>`;
+  }
+  function drawReports() {
+    reportLayer.clearLayers();
+    for (const r of reports) {
+      const t = TYPE[r.type]; if (!t) continue;
+      const size = r.verified ? 24 : 18;
+      const fade = Math.max(0.45, 1 - r.ageMin / ((r.expiresAt - r.createdAt) / 60000));
+      const icon = L.divIcon({ className: '', html: `<div class="hk-pin${r.verified ? ' ver' : ''}" style="width:${size}px;height:${size}px;background:${t.color};opacity:${fade}"></div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+      L.marker([r.lat, r.lng], { icon, title: L2(t.sw, t.en) }).bindPopup(() => popupHtml(r)).addTo(reportLayer);
+    }
+    const bad = reports.filter((r) => TYPE[r.type]?.bad >= 2).length;
+    $('count').textContent = L2(`RIPOTI ${reports.length} ZA MOJA KWA MOJA / ${bad} ZA HATARI`, `${reports.length} LIVE REPORTS / ${bad} SERIOUS`);
+    if (lastRoutes.length) drawRoutes();
+  }
+  async function loadReports() {
+    try { const r = await fetch('/api/reports'); if (r.ok) { reports = (await r.json()).reports || []; drawReports(); } } catch { /* keep last */ }
+  }
+  loadReports(); setInterval(loadReports, 30000);
+
+  map.on('popupopen', (e: any) => {
+    e.popup.getElement()?.addEventListener('click', async (ev: Event) => {
+      const b = (ev.target as HTMLElement).closest('[data-vote]') as HTMLButtonElement | null;
+      if (!b) return;
+      b.disabled = true;
+      try {
+        const res = await fetch('/api/reports/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.dataset.id, vote: b.dataset.vote }) });
+        localStorage.setItem('bb-v-' + b.dataset.id, b.dataset.vote!);
+        if (res.ok) { map.closePopup(); loadReports(); }
+      } catch { b.disabled = false; }
+    });
+  });
+
+  // ---- place search (Photon, free) and routes (OSRM, free)
+  let from: { lat: number; lng: number; name: string } | null = null;
+  let to: { lat: number; lng: number; name: string } | null = null;
+  let active: 'from' | 'to' = 'to';
+  let typing: any = 0;
+  async function search(q: string) {
+    const near = myPos || DAR;
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${near[0]}&lon=${near[1]}&limit=6&bbox=${BBOX}`);
+    if (!r.ok) return [];
+    const d = await r.json();
+    return (d.features || []).map((f: any) => ({
+      lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0],
+      name: f.properties.name || f.properties.street || q,
+      area: [f.properties.district, f.properties.city || f.properties.county].filter(Boolean).join(', '),
+    }));
+  }
+  function bindSearch(input: HTMLInputElement, which: 'from' | 'to') {
+    input.addEventListener('focus', () => { active = which; });
+    input.addEventListener('input', () => {
+      clearTimeout(typing);
+      const q = input.value.trim();
+      if (which === 'from' && !q) { from = null; $('suggest').hidden = true; return; }
+      if (q.length < 2) { $('suggest').hidden = true; return; }
+      typing = setTimeout(async () => {
+        const list = await search(q).catch(() => []);
+        const ul = $('suggest');
+        ul.innerHTML = list.map((p: any, i: number) => `<li><button type="button" data-i="${i}">${esc(p.name)}<small>${esc(p.area)}</small></button></li>`).join('')
+          || `<li><button type="button" disabled>${L2('Hakuna mahali palipopatikana', 'No places found')}</button></li>`;
+        ul.hidden = false;
+        ul.onclick = (e: Event) => {
+          const b = (e.target as HTMLElement).closest('[data-i]') as HTMLElement | null; if (!b) return;
+          const p = list[Number(b.dataset.i)];
+          if (active === 'from') { from = p; $('fromInput').value = p.name; } else { to = p; $('toInput').value = p.name; }
+          ul.hidden = true; route();
+        };
+      }, 300);
+    });
+  }
+  bindSearch($('fromInput'), 'from'); bindSearch($('toInput'), 'to');
+
+  // Distance from a point to the route, in metres (good enough at city scale).
+  const mPerDegLat = 110574, mPerDegLng = 111320 * Math.cos(-6.8 * Math.PI / 180);
+  function distToLine(p: [number, number], line: [number, number][]) {
+    let best = Infinity;
+    const px = p[1] * mPerDegLng, py = p[0] * mPerDegLat;
+    for (let i = 1; i < line.length; i++) {
+      const ax = line[i - 1][1] * mPerDegLng, ay = line[i - 1][0] * mPerDegLat, bx = line[i][1] * mPerDegLng, by = line[i][0] * mPerDegLat;
+      const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+      const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+      best = Math.min(best, Math.hypot(px - (ax + t * dx), py - (ay + t * dy)));
+    }
+    return best;
+  }
+
+  let lastRoutes: any[] = []; let chosen = 0;
+  async function route() {
+    const start = from || (myPos ? { lat: myPos[0], lng: myPos[1], name: '' } : null);
+    if (!start || !to) { if (to && !start) $('sheetMsg').textContent = L2('Andika unapoanzia, au ruhusu mahali ulipo.', 'Type where you are starting, or allow location.'); return; }
+    $('sheetMsg').textContent = L2('Inatafuta njia...', 'Finding routes...');
+    try {
+      const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${start.lng},${start.lat};${to.lng},${to.lat}?alternatives=3&overview=full&geometries=geojson`);
+      const d = await r.json();
+      lastRoutes = (d.routes || []).map((rt: any) => ({ line: rt.geometry.coordinates.map((c: number[]) => [c[1], c[0]]), min: Math.round(rt.duration / 60), km: (rt.distance / 1000).toFixed(1) }));
+      chosen = 0;
+      if (!lastRoutes.length) throw new Error();
+      $('sheetMsg').textContent = '';
+      drawRoutes(true);
+    } catch { $('sheetMsg').textContent = L2('Njia haikupatikana kwa sasa. Jaribu tena.', 'No route right now. Try again.'); }
+  }
+  function drawRoutes(fit = false) {
+    routeLayer.clearLayers();
+    const cards: string[] = [];
+    lastRoutes.forEach((rt, i) => {
+      const near = reports.filter((r) => distToLine([r.lat, r.lng], rt.line) < 80);
+      const worst = near.reduce((m, r) => Math.max(m, TYPE[r.type]?.bad || 0), 0);
+      const color = worst >= 3 ? '#E5484D' : worst >= 2 ? '#111111' : worst === 1 ? '#F5A524' : '#7A818C';
+      rt.near = near; rt.worst = worst;
+      const sel = i === chosen;
+      L.polyline(rt.line, { color: '#111', weight: sel ? 11 : 7, opacity: sel ? 0.9 : 0.25 }).addTo(routeLayer);
+      L.polyline(rt.line, { color, weight: sel ? 7 : 4, opacity: sel ? 1 : 0.5 }).on('click', () => { chosen = i; drawRoutes(); }).addTo(routeLayer);
+      const counts: Record<string, number> = {};
+      near.forEach((r) => { counts[r.type] = (counts[r.type] || 0) + 1; });
+      const chips = Object.entries(counts).map(([k, n]) => `<span class="bb-chip" style="background:${TYPE[k].color};color:${k === 'inapitika' ? '#111' : '#fff'}">${n} ${esc(L2(TYPE[k].sw, TYPE[k].en))}</span>`).join('');
+      cards.push(`<button type="button" class="bb-routecard" data-r="${i}" aria-pressed="${sel}">
+        <span><strong>${L2('Njia', 'Route')} ${i + 1}</strong> / ${L2(`dakika ${rt.min}`, `${rt.min} min`)} / km ${rt.km}</span>
+        <span class="bb-chips">${chips || `<span style="color:var(--muted);font-size:13px">${L2('Hakuna ripoti za karibuni kwenye njia hii', 'No recent reports on this route')}</span>`}</span>
+        ${worst >= 2 ? `<span style="color:#8A1010;font-weight:700;font-size:13px">${L2('Tahadhari: kuna ripoti za hatari kwenye njia hii', 'Warning: serious reports on this route')}</span>` : ''}
+      </button>`);
+    });
+    $('routes').innerHTML = cards.join('');
+    if (fit && lastRoutes[0]) map.fitBounds(L.latLngBounds(lastRoutes.flatMap((r) => r.line)), { padding: [40, 40] });
+  }
+  $('routes').addEventListener('click', (e: Event) => {
+    const b = (e.target as HTMLElement).closest('[data-r]') as HTMLElement | null;
+    if (b) { chosen = Number(b.dataset.r); drawRoutes(); }
+  });
+
+  // ---- reporting
+  let rpType = ''; let rpPhoto = '';
+  function openReport() {
+    $('reportPanel').hidden = false; $('crosshair').hidden = false; $('rpMsg').textContent = '';
+    if (myPos) map.setView(myPos, Math.max(map.getZoom(), 16));
+  }
+  function closeReport() { $('reportPanel').hidden = true; $('crosshair').hidden = true; }
+  $('reportBtn').addEventListener('click', openReport);
+  $('rpClose').addEventListener('click', closeReport);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('reportPanel').hidden) closeReport(); });
+  document.querySelectorAll<HTMLElement>('.bb-types [data-type]').forEach((b) => b.addEventListener('click', () => {
+    rpType = b.dataset.type!;
+    document.querySelectorAll('.bb-types [data-type]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    $('rpSend').disabled = false;
+  }));
+  // Re-encode the photo: smaller, and strips EXIF (including location) from the file.
+  $('rpPhoto').addEventListener('change', async () => {
+    const f = ($('rpPhoto') as HTMLInputElement).files?.[0]; rpPhoto = '';
+    if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f);
+      const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+      c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+      rpPhoto = c.toDataURL('image/jpeg', 0.72);
+      $('rpPhotoLabel').textContent = L2('Picha imeongezwa', 'Photo added');
+    } catch { $('rpPhotoLabel').textContent = L2('Picha haikusomeka', 'Could not read photo'); }
+  });
+  $('rpSend').addEventListener('click', async () => {
+    if (!rpType) return;
+    const c = map.getCenter();
+    $('rpSend').disabled = true; $('rpMsg').textContent = L2('Inatuma...', 'Sending...');
+    try {
+      const r = await fetch('/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: c.lat, lng: c.lng, type: rpType, note: $('rpNote').value, photo: rpPhoto || undefined }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || L2('Haikutumwa. Jaribu tena.', 'Not sent. Try again.'));
+      if (d.report?.id) localStorage.setItem('bb-v-' + d.report.id, 'own');
+      $('rpNote').value = ''; ($('rpPhoto') as HTMLInputElement).value = ''; rpPhoto = ''; $('rpPhotoLabel').textContent = L2('Ongeza picha (si lazima)', 'Add a photo (optional)');
+      closeReport(); await loadReports();
+      $('sheetMsg').textContent = L2('Asante! Ripoti yako iko kwenye ramani.', 'Thanks! Your report is on the map.');
+    } catch (e: any) { $('rpMsg').textContent = e.message; }
+    $('rpSend').disabled = false;
+  });
+
+  // ---- share
+  function setShare() {
+    const url = location.origin + '/barabara/';
+    const msg = L2('Hali ya barabara Dar es Salaam sasa hivi, kutoka kwa watu walioko barabarani. Ona na uripoti: ', 'Live road conditions in Dar es Salaam, from people on the road. See and report: ');
+    $('shareMap').href = 'https://wa.me/?text=' + encodeURIComponent(msg + url);
+  }
+  setShare();
+  document.addEventListener('langchange', () => { setShare(); drawReports(); });
+</script>
