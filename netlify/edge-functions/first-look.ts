@@ -74,10 +74,40 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
 });
 
+// Pull the JSON object out of the model's text, even with prose or code fences around it.
 function parseJSON(s: string) {
-  const m = String(s).match(/\{[\s\S]*\}/);
-  if (!m) return null;
-  try { return JSON.parse(m[0]); } catch { return null; }
+  const t = String(s || '').replace(/```(?:json)?/gi, '');
+  for (let i = t.indexOf('{'); i !== -1; i = t.indexOf('{', i + 1)) {
+    let depth = 0, inStr = false, esc = false;
+    for (let j = i; j < t.length; j++) {
+      const ch = t[j];
+      if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) {
+        try { const o = JSON.parse(t.slice(i, j + 1)); if (o && (o.briefing || o.verdict)) return o; } catch { /* try next */ }
+        break;
+      }
+    }
+  }
+  return null;
+}
+
+// If the answer was not valid JSON, ask Claude (no search, fast) to restate it in the right shape.
+async function repairWithClaude(key: string, text: string, draft: string) {
+  if (!draft.trim()) return null;
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: Netlify.env.get('ANTHROPIC_MODEL') || 'claude-haiku-5-5',
+      max_tokens: 2500,
+      messages: [{ role: 'user', content: `Restate this fact-check as JSON only, using exactly the shape below. Keep its findings and language. Do not add facts.\n\nShape:\n{"kind":"claim|topic|person","verdict":"true|false|partly_true|unproven|not_a_claim","confidence":"high|medium|low","headline":"","briefing":"","factors":[{"factor":"","detail":"","effect":"supports|contradicts|neutral"}],"claims":[{"claim":"","verdict":"true|false|partly_true|unproven","reason":""}],"key_points":[],"related_questions":[],"still_unclear":""}\n\nWhat was checked:\n${text}\n\nThe fact-check:\n${draft.slice(0, 8000)}` }],
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return null;
+  return parseJSON((data.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join(''));
 }
 
 function rankSources(raw: { url: string; title?: string; domain?: string }[]) {
@@ -101,7 +131,7 @@ async function askClaude(key: string, text: string) {
     headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
       model: Netlify.env.get('ANTHROPIC_MODEL') || 'claude-haiku-5-5',
-      max_tokens: 2000,
+      max_tokens: 4000,
       messages: [{ role: 'user', content: PROMPT(text) }],
       tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6, user_location: { type: 'approximate', timezone: 'Africa/Dar_es_Salaam' } }],
     }),
@@ -116,7 +146,7 @@ async function askClaude(key: string, text: string) {
     if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const r of b.content) raw.push({ url: r.url, title: r.title });
     if (b.type === 'text') for (const c of b.citations || []) if (c.url) raw.push({ url: c.url, title: c.title });
   }
-  return { ok: true as const, model: data.model, out: blocks.filter((b) => b.type === 'text').map((b) => b.text).join(''), raw, queries };
+  return { ok: true as const, stop: data.stop_reason, model: data.model, out: blocks.filter((b) => b.type === 'text').map((b) => b.text).join(''), raw, queries };
 }
 
 async function askGemini(key: string, text: string) {
@@ -172,8 +202,13 @@ export default async (req: Request) => {
       : 'The AI is not available right now.';
     return json({ error: 'upstream', status: s, message, detail: d }, 502);
   }
-  const parsed = parseJSON(r.out);
-  if (!parsed?.briefing) return json({ error: 'unreadable', message: 'The AI could not read this. Try fewer words.' }, 502);
+  let parsed = parseJSON(r.out);
+  if (!parsed?.briefing && anthropicKey) { try { parsed = await repairWithClaude(anthropicKey, text, r.out); } catch { /* fall through */ } }
+  if (!parsed?.briefing && r.out?.trim()) {
+    // Last resort: show the AI's own words as the briefing rather than nothing.
+    parsed = { kind: 'claim', verdict: 'unproven', confidence: 'low', headline: '', briefing: r.out.replace(/```[\s\S]*?```/g, '').trim().slice(0, 1500) };
+  }
+  if (!parsed?.briefing) return json({ error: 'unreadable', message: 'The AI returned nothing for this. Try again.', detail: `stop=${r.stop || ''}` }, 502);
   const V = ['true', 'false', 'partly_true', 'unproven', 'not_a_claim'];
   return json({
     label: 'AI rating',
