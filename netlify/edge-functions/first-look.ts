@@ -103,7 +103,7 @@ async function askClaude(key: string, text: string) {
       model: Netlify.env.get('ANTHROPIC_MODEL') || 'claude-haiku-5-5',
       max_tokens: 2000,
       messages: [{ role: 'user', content: PROMPT(text) }],
-      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6, user_location: { type: 'approximate', country: 'TZ', timezone: 'Africa/Dar_es_Salaam' } }],
+      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6, user_location: { type: 'approximate', timezone: 'Africa/Dar_es_Salaam' } }],
     }),
   });
   const data = await res.json().catch(() => ({}));
