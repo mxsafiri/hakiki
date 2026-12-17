@@ -2,46 +2,43 @@
 import Base from '../layouts/Base.astro';
 import T from '../components/T.astro';
 ---
-<Base noFooter title="Barabara: hali ya barabara Dar es Salaam" description="Ramani ya moja kwa moja ya mafuriko, foleni, ajali na barabara zilizofungwa Dar es Salaam, kutoka kwa watu walioko barabarani. Live map of floods, traffic, accidents and closed roads in Dar es Salaam.">
+<Base noFooter noHeader title="Barabara: hali ya barabara Dar es Salaam" description="Ramani ya moja kwa moja ya mafuriko, foleni, ajali na barabara zilizofungwa Dar es Salaam, kutoka kwa watu walioko barabarani. Live map of floods, traffic, accidents and closed roads in Dar es Salaam.">
   <div class="bb">
     <div id="map" class="bb-map" role="application" aria-label="Ramani ya barabara / Road map"></div>
 
     <div class="bb-top">
-      <p class="bb-warn"><T sw="Usipite kwenye maji yanayotiririka. Ripoti zinaweza kuwa zimepitwa na wakati. Dharura: 112" en="Never drive through moving water. Reports can be out of date. Emergency: 112" /></p>
-      <div class="bb-legend" aria-label="Legend">
-        <span><i style="background:#1B5FD9"></i><T sw="Mafuriko" en="Flood" /></span>
-        <span><i style="background:#E5484D"></i><T sw="Imefungwa" en="Closed" /></span>
-        <span><i style="background:#111"></i><T sw="Ajali" en="Accident" /></span>
-        <span><i style="background:#F5A524"></i><T sw="Foleni" en="Traffic" /></span>
-        <span><i style="background:#D7F26B;border:2px solid #111"></i><T sw="Inapitika" en="Passable" /></span>
-      </div>
+      <a href="/" class="bb-back" aria-label="Rudi Hakiki / Back to Hakiki">
+        <svg width="26" height="26" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#1B5FD9"/><path d="M12 23l7 7 13-15" fill="none" stroke="#D7F26B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Barabara</span><span class="live-dot" aria-hidden="true"></span>
+      </a>
+      <button type="button" id="langBtn2" class="bb-mini" aria-label="Lugha / Language"><span data-l="sw">EN</span><span data-l="en">SW</span></button>
     </div>
 
     <button type="button" id="locate" class="bb-fab bb-locate" aria-label="Nionyeshe nilipo / Show my location">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#1B5FD9"/><circle cx="12" cy="12" r="8" fill="none" stroke="#111" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="#111" stroke-width="2"/></svg>
     </button>
-    <button type="button" id="reportBtn" class="bb-fab bb-report"><span aria-hidden="true">+</span> <T sw="Ripoti barabara" en="Report a road" /></button>
+    <a id="shareMap" class="bb-fab bb-share" target="_blank" rel="noopener" aria-label="Shiriki ramani WhatsApp / Share map on WhatsApp">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" fill="#111"/><circle cx="6" cy="12" r="3" fill="#111"/><circle cx="18" cy="19" r="3" fill="#111"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="#111" stroke-width="2"/></svg>
+    </a>
+    <button type="button" id="reportBtn" class="bb-fab bb-report"><span aria-hidden="true">+</span> <T sw="Ripoti" en="Report" /></button>
 
     <!-- Bottom sheet: where are you going -->
     <section id="sheet" class="bb-sheet" aria-label="Unaenda wapi">
       <div class="bb-grip" aria-hidden="true"></div>
       <form id="routeForm" onsubmit="return false" class="bb-route">
-        <label for="toInput" class="bb-h"><T sw="Unaenda wapi?" en="Where are you going?" /></label>
         <div class="bb-field">
+          <span class="bb-dot to" aria-hidden="true"></span>
+          <label for="toInput" class="sr-only"><T sw="Unaenda wapi?" en="Where are you going?" /></label>
+          <input id="toInput" autocomplete="off" placeholder="Unaenda wapi?" data-ph-sw="Unaenda wapi?" data-ph-en="Where are you going?" />
+        </div>
+        <div id="fromWrap" class="bb-field" hidden>
           <span class="bb-dot from" aria-hidden="true"></span>
           <input id="fromInput" autocomplete="off" placeholder="Mahali nilipo" data-ph-sw="Mahali nilipo" data-ph-en="My location" aria-label="Kutoka / From" />
         </div>
-        <div class="bb-field">
-          <span class="bb-dot to" aria-hidden="true"></span>
-          <input id="toInput" autocomplete="off" placeholder="Mfano: Masaki" data-ph-sw="Mfano: Masaki" data-ph-en="For example: Masaki" aria-label="Kwenda / To" />
-        </div>
         <ul id="suggest" class="bb-suggest" hidden></ul>
         <div id="routes" class="bb-routes"></div>
-        <p id="sheetMsg" class="bb-msg"></p>
-        <div class="bb-row">
-          <a id="shareMap" class="btn btn-lime" target="_blank" rel="noopener"><T sw="Shiriki ramani WhatsApp" en="Share map on WhatsApp" /></a>
-          <span id="count" class="mono bb-count"></span>
-        </div>
+        <p id="sheetMsg" class="bb-msg" aria-live="polite"></p>
+        <p class="bb-warn"><span id="count" class="mono bb-count"></span> <T sw="Usipite kwenye maji yanayotiririka. Dharura: 112" en="Never drive through moving water. Emergency: 112" /></p>
       </form>
     </section>
 
@@ -75,18 +72,22 @@ import T from '../components/T.astro';
 </Base>
 
 <style is:global>
-  .bb { position: relative; height: calc(100dvh - 82px); min-height: 520px; overflow: hidden; }
+  .bb { position: relative; height: 100dvh; min-height: 480px; overflow: hidden; }
   .bb-map { position: absolute; inset: 0; z-index: 1; background: #E9ECF1; }
-  .bb-top { position: absolute; top: 10px; left: 10px; right: 64px; z-index: 500; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-  .bb-warn { margin: 0; align-self: flex-start; max-width: 640px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; font: 600 13px var(--sans); pointer-events: auto; }
+  .bb-top { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 500; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+  .bb-back, .bb-mini { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 0 14px 0 8px; color: var(--ink); text-decoration: none; font: 700 16px var(--display); box-shadow: 3px 3px 0 var(--ink); }
+  .bb-mini { padding: 0 12px; font: 500 13px var(--mono); cursor: pointer; }
+  .bb-warn { margin: 8px 0 0; color: var(--muted-2); font: 500 12px var(--sans); }
   .bb-legend { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
   .bb-legend > span { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 10px; font: 500 12px var(--sans); }
   .bb-legend i, .bb-types i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
   .bb-fab { position: absolute; z-index: 600; border: 3px solid var(--ink); cursor: pointer; box-shadow: 4px 4px 0 var(--ink); }
-  .bb-locate { right: 12px; bottom: calc(var(--sheet-h, 260px) + 84px); width: 52px; height: 52px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; }
-  .bb-report { right: 12px; bottom: calc(var(--sheet-h, 260px) + 16px); min-height: 56px; border-radius: 999px; padding: 0 22px; background: var(--lime); color: var(--ink); font: 700 17px var(--display); }
-  .bb-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 700; background: #fff; border-top: 3px solid var(--ink); border-radius: 22px 22px 0 0; padding: 8px 16px 16px; max-height: 46%; overflow: auto; box-shadow: 0 -6px 0 rgba(17,17,17,.08); }
-  @media (min-width: 900px) { .bb-sheet { left: 16px; right: auto; bottom: 16px; width: 400px; border: 3px solid var(--ink); border-radius: 22px; max-height: calc(100% - 140px); box-shadow: 8px 8px 0 var(--ink); } .bb-locate { bottom: 96px; } .bb-report { bottom: 24px; } }
+  .bb-locate, .bb-share { right: 12px; width: 50px; height: 50px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0 var(--ink); border-width: 2px; }
+  .bb-locate { bottom: calc(var(--sheet-h, 120px) + 140px); }
+  .bb-share { bottom: calc(var(--sheet-h, 120px) + 80px); }
+  .bb-report { right: 12px; bottom: calc(var(--sheet-h, 120px) + 14px); min-height: 54px; border-radius: 999px; padding: 0 20px; background: var(--lime); color: var(--ink); font: 700 17px var(--display); }
+  .bb-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 700; background: #fff; border-top: 3px solid var(--ink); border-radius: 22px 22px 0 0; padding: 6px 14px 12px; max-height: 42%; overflow: auto; box-shadow: 0 -6px 0 rgba(17,17,17,.08); }
+  @media (min-width: 900px) { .bb-sheet { left: 16px; right: auto; bottom: 16px; width: 400px; border: 3px solid var(--ink); border-radius: 22px; max-height: calc(100% - 100px); box-shadow: 8px 8px 0 var(--ink); } .bb-locate { bottom: 156px; } .bb-share { bottom: 96px; } .bb-report { bottom: 24px; } }
   .bb-grip { width: 44px; height: 5px; border-radius: 3px; background: #C9CDD4; margin: 4px auto 10px; }
   .bb-h { display: block; font: 700 22px var(--display); margin: 0 0 10px; }
   .bb-field { display: flex; align-items: center; gap: 10px; border: 2px solid var(--ink); border-radius: 14px; padding: 0 12px; margin-bottom: 8px; background: #fff; }
@@ -129,7 +130,7 @@ import T from '../components/T.astro';
   .pp-actions button { min-height: 40px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; padding: 0 12px; font: 600 13px var(--sans); cursor: pointer; }
   .pp-actions button.primary { background: var(--lime); }
   .pp-actions button:disabled { opacity: .5; }
-  @media (max-width: 640px) { .bb { height: calc(100dvh - 70px); } .bb-legend > span { font-size: 11px; padding: 3px 8px; } .bb-warn { font-size: 12px; } }
+
 </style>
 
 <script>
@@ -149,14 +150,13 @@ import T from '../components/T.astro';
     inapitika: { sw: 'Inapitika', en: 'Passable', color: '#D7F26B', bad: 0 },
   };
   const DAR: [number, number] = [-6.7924, 39.2083];
-  const BBOX = '38.85,-7.25,39.65,-6.45';
 
   // ---- map
   const map = L.map('map', { zoomControl: false, attributionControl: true }).setView(DAR, 12);
-  if (window.innerWidth >= 640) L.control.zoom({ position: 'topright' }).addTo(map);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  if (window.innerWidth >= 900) L.control.zoom({ position: 'bottomright' }).addTo(map);
+  // OpenStreetMap tiles: free, no key. Fine for launch; move to a tile provider's free tier if traffic grows.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
 
   const reportLayer = L.layerGroup().addTo(map);
@@ -210,7 +210,7 @@ import T from '../components/T.astro';
       L.marker([r.lat, r.lng], { icon, title: L2(t.sw, t.en) }).bindPopup(() => popupHtml(r)).addTo(reportLayer);
     }
     const bad = reports.filter((r) => TYPE[r.type]?.bad >= 2).length;
-    $('count').textContent = L2(`RIPOTI ${reports.length} ZA MOJA KWA MOJA / ${bad} ZA HATARI`, `${reports.length} LIVE REPORTS / ${bad} SERIOUS`);
+    $('count').textContent = L2(`Ripoti ${reports.length} sasa.`, `${reports.length} live reports.`);
     if (lastRoutes.length) drawRoutes();
   }
   async function loadReports() {
@@ -238,14 +238,9 @@ import T from '../components/T.astro';
   let typing: any = 0;
   async function search(q: string) {
     const near = myPos || DAR;
-    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${near[0]}&lon=${near[1]}&limit=6&bbox=${BBOX}`);
+    const r = await fetch(`/api/places?q=${encodeURIComponent(q)}&lat=${near[0]}&lng=${near[1]}`);
     if (!r.ok) return [];
-    const d = await r.json();
-    return (d.features || []).map((f: any) => ({
-      lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0],
-      name: f.properties.name || f.properties.street || q,
-      area: [f.properties.district, f.properties.city || f.properties.county].filter(Boolean).join(', '),
-    }));
+    return (await r.json()).places || [];
   }
   function bindSearch(input: HTMLInputElement, which: 'from' | 'to') {
     input.addEventListener('focus', () => { active = which; });
@@ -270,6 +265,14 @@ import T from '../components/T.astro';
     });
   }
   bindSearch($('fromInput'), 'from'); bindSearch($('toInput'), 'to');
+  $('toInput').addEventListener('focus', () => { $('fromWrap').hidden = false; });
+  $('langBtn2').addEventListener('click', () => {
+    const l = document.documentElement.dataset.lang === 'en' ? 'sw' : 'en';
+    document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+    try { localStorage.setItem('lang', l); } catch { /* fine */ }
+    document.querySelectorAll<HTMLInputElement>('[data-ph-sw]').forEach((el) => { el.placeholder = el.getAttribute('data-ph-' + l) || el.placeholder; });
+    document.dispatchEvent(new CustomEvent('langchange', { detail: l }));
+  });
 
   // Distance from a point to the route, in metres (good enough at city scale).
   const mPerDegLat = 110574, mPerDegLng = 111320 * Math.cos(-6.8 * Math.PI / 180);

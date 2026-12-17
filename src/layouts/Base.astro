@@ -3,7 +3,7 @@ import '../styles/global.css';
 import T from '../components/T.astro';
 import { site, abs, demoMode } from '../config.mjs';
 
-const { noFooter = false, title, description = 'Madai yaliyohakikiwa dhidi ya kumbukumbu za umma, pamoja na vyanzo. Claims checked against the public record, with sources.', ogImage } = Astro.props;
+const { noFooter = false, noHeader = false, title, description = 'Madai yaliyohakikiwa dhidi ya kumbukumbu za umma, pamoja na vyanzo. Claims checked against the public record, with sources.', ogImage } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
 const canonical = abs(Astro.url.pathname);
 ---
@@ -32,7 +32,7 @@ const canonical = abs(Astro.url.pathname);
 </head>
 <body>
   <a class="sr-only" href="#main"><T sw="Ruka hadi maudhui" en="Skip to content" /></a>
-  <header class="site-header">
+  {!noHeader && <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/">
         <svg width="36" height="36" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#1B5FD9"/><path d="M12 23l7 7 13-15" fill="none" stroke="#D7F26B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -46,7 +46,7 @@ const canonical = abs(Astro.url.pathname);
         <a class="btn btn-dark" href="/"><T sw="Hakikisha" en="Verify" /></a>
       </nav>
     </div>
-  </header>
+  </header>}
   <main id="main"><slot /></main>
   {!noFooter && <footer class="site-footer">
     <div class="wrap">
@@ -62,7 +62,8 @@ const canonical = abs(Astro.url.pathname);
         document.querySelectorAll('[data-ph-sw]').forEach(function (el) { el.placeholder = el.getAttribute('data-ph-' + l) || el.placeholder; });
         document.dispatchEvent(new CustomEvent('langchange', { detail: l }));
       }
-      document.getElementById('langBtn').addEventListener('click', function () {
+      var lb = document.getElementById('langBtn');
+      if (lb) lb.addEventListener('click', function () {
         var l = root.dataset.lang === 'en' ? 'sw' : 'en';
         root.dataset.lang = l; root.lang = l;
         try { localStorage.setItem('lang', l); } catch (e) {}
